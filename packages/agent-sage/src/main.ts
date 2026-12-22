@@ -39,7 +39,7 @@ const completion_model = completionModel('tensorx', {
 const embedding_model = embeddingModel('openai', {
   model: 'qwen/qwen3-embedding-8b',
   api_key: env.TENSORX_API_KEY,
-  base_url: 'https://api.tensorx.ai',
+  base_url: 'https://api.tensorx.ai/v1',
   dimensions: 1536,
 });
 
