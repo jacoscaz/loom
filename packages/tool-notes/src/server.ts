@@ -1,0 +1,96 @@
+
+import { type AbstractEmbeddingModel } from "@loom/lib-models";
+import { LocalToolServer } from "@loom/lib-tools";
+import { errToString } from "@loom/lib-utils";
+import { type Logger } from "pinetto";
+import { alignEmbeddingDimensions } from "./database/alignment.js";
+import { type DB, getDB, type NotesPostgresOpts } from "./database/client.js";
+import { Embedder } from "./embedder.js";
+import { registerAppend } from "./tools/append.js";
+import { registerCreate } from "./tools/create.js";
+import { registerDelete } from "./tools/delete.js";
+import { registerQuery } from "./tools/query.js";
+import { registerRead } from "./tools/read.js";
+import { registerUpdate } from "./tools/update.js";
+import { registerSkills } from "./skills.js";
+
+export interface NotesToolServerOpts {
+  embedding_model: AbstractEmbeddingModel;
+  postgres: NotesPostgresOpts;
+  logger: Logger;
+  /** How often to retry computing missing embeddings. Default: 60s. */
+  embed_interval_ms?: number;
+}
+
+export class NotesToolServer extends LocalToolServer {
+
+  #opts: NotesToolServerOpts;
+  #db?: Awaited<ReturnType<typeof getDB>>;
+  #embedder?: Embedder;
+
+  constructor(opts: NotesToolServerOpts) {
+    super('notes');
+    this.#opts = opts;
+    registerQuery(this);
+    registerRead(this);
+    registerCreate(this);
+    registerUpdate(this);
+    registerAppend(this);
+    registerDelete(this);
+    registerSkills(this);
+  }
+
+  override async start(): Promise<void> {
+    if (this.#db) return;
+    const { embedding_model, postgres, logger, embed_interval_ms = 60_000 } = this.#opts;
+    const db = await getDB({ ...postgres, logger });
+    try {
+      await alignEmbeddingDimensions(db, embedding_model.dimensions, logger);
+    } catch (err) {
+      await db.destroy();
+      throw err;
+    }
+    this.#db = db;
+    this.#embedder = new Embedder(db, embedding_model, logger, embed_interval_ms);
+    this.#embedder.trigger();
+  }
+
+  override async stop(): Promise<void> {
+    const db = this.#db;
+    this.#embedder?.stop();
+    this.#embedder = undefined;
+    this.#db = undefined;
+    await db?.destroy();
+  }
+
+  /** @internal */
+  get db(): DB {
+    if (!this.#db) throw new Error('notes server not started');
+    return this.#db;
+  }
+
+  /**
+   * To be called after creating or changing notes. Embeddings are computed
+   * in the background: until then, notes can only be found lexically.
+   *
+   * @internal
+   */
+  scheduleEmbedding(): void {
+    this.#embedder?.trigger();
+  }
+
+  /**
+   * Returns undefined on failure: search degrades to lexical only.
+   *
+   * @internal
+   */
+  async embedQuery(text: string): Promise<number[] | undefined> {
+    try {
+      return (await this.#opts.embedding_model.embed(text)).embedding;
+    } catch (err) {
+      this.#opts.logger.warn('failed to embed query, using lexical search only: %s', errToString(err));
+      return undefined;
+    }
+  }
+
+}

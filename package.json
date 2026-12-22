@@ -1,0 +1,35 @@
+{
+  "private": true,
+  "name": "@loom/monorepo",
+  "license": "MIT",
+  "workspaces": [
+    "packages/agent-sage",
+    "packages/lib-models",
+    "packages/lib-postgres",
+    "packages/lib-proto",
+    "packages/lib-runner",
+    "packages/lib-tools",
+    "packages/lib-utils",
+    "packages/store-memory",
+    "packages/store-postgres",
+    "packages/tool-file",
+    "packages/tool-notes",
+    "packages/tool-shell",
+    "packages/tool-telegram",
+    "packages/tool-time"
+  ],
+  "devDependencies": {
+    "@runtyped/typescript": "3.1.1",
+    "@types/node": "^26.6.11"
+  },
+  "scripts": {
+    "ts:build": "npm run ts:clean && tsc -b ./tsconfig.build.json",
+    "ts:watch": "npm run ts:clean && tsc -b ./tsconfig.build.json --watch",
+    "ts:clean": "rm -rf packages/*/dist && rm -f packages/*/tsconfig.tsbuildinfo && rm -f ./tsconfig.build.tsbuildinfo",
+    "npm:clean": "rm -rf node_modules && rm -rf packages/*/node_modules",
+    "clean": "npm run ts:clean && npm run npm:clean",
+    "build": "npm run ts:build",
+    "test": "npm run --workspaces --if-present test"
+  },
+  "dependencies": {}
+}

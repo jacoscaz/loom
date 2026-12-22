@@ -1,0 +1,33 @@
+{
+  "name": "@loom/lib-runner",
+  "version": "0.0.1",
+  "description": "Helper functions for running agents",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "ts:clean": "rm -rf ./dist && rm -f ./tsconfig.tsbuildinfo",
+    "ts:build": "npm run ts:clean && tsc",
+    "ts:watch": "npm run ts:clean && tsc --watch",
+    "build": "npm run ts:build",
+    "test": "node --enable-source-maps --test --test-concurrency=1 \"dist/**/*.test.js\""
+  },
+  "author": "Jacopo Scazzosi <jacopo@scazzosi.com>",
+  "homepage": "https://github.com/jacoscaz/loom",
+  "license": "MIT",
+  "devDependencies": {
+    "@loom/store-memory": "0.0.1",
+    "@runtyped/typescript": "^3.1.1",
+    "@types/node": "^26.6.11"
+  },
+  "dependencies": {
+    "@loom/lib-models": "0.0.1",
+    "@loom/lib-proto": "0.0.1",
+    "@loom/lib-tools": "0.0.1",
+    "@runtyped/type": "^3.1.1",
+    "toml": "^5.0.1"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts"
+  ]
+}

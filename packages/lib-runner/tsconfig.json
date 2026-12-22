@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+  },
+  "references": [
+    { "path": "../lib-proto" },
+    { "path": "../lib-tools" },
+    { "path": "../lib-models" },
+    { "path": "../store-memory" },
+  ]
+}
