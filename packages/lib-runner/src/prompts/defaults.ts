@@ -42,7 +42,7 @@ const should_include_tool_skills: Record<SessionType, boolean> = {
 const getToolSkillsPartial = (skills: ToolSkillBlock[]) => {
   let out = '<tool_skills>';
   out += '\n' + skills
-    .map(skill => `<tool_skill name="${skill.name.toUpperCase()}">\n${skill.description}\n</tool_skill>`)
+    .map(skill => `<tool_skill name="${skill.name}">\n${skill.description}\n</tool_skill>`)
     .join('\n');
   out += '\n</tool_skills>';
   return out;

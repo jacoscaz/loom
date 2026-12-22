@@ -9,7 +9,7 @@ export interface Env {
   /** Sessions database, used by @loom/store-postgres. */
   POSTGRES_STORE_DATABASE: string;
   /** Notes database, used by @loom/tool-notes. */
-  POSTGRES_NOTES_DATABASE?: string;
+  POSTGRES_NOTES_DATABASE: string;
   POSTGRES_USERNAME: string;
   POSTGRES_PASSWORD: string;
   TENSORX_API_KEY: string;

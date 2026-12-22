@@ -49,9 +49,13 @@ export class ProcessToolServer implements ToolServer {
     this.#server.addSkill(name, description);
     // Announce the new tool so that the client can update its declarations.
     // Registry updates are protocol-internal: not a `sendMessage()` push.
+    const skill = this.#server.listSkills().find(d => d.name === name);
+    if (!skill) {
+      throw new Error(`skill ${name} not found`);
+    }
     this.#writeMessage({
       role: 'tool_skill',
-      blocks: [this.#server.listSkills().find(d => d.name === name)!],
+      blocks: [skill],
     });
   }
 

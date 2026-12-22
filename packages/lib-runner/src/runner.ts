@@ -73,7 +73,7 @@ export class AgentRunner {
       max_steps: 1000,
       completion_model: opts.completion_model,
     });
-    this.#pid_path = resolve(process.cwd(), opts.pid_path ?? `loom-agent-${opts.name}.pid`);
+    this.#pid_path = resolve(process.cwd(), opts.pid_path ?? `loom-agent-${opts.name.toLowerCase()}.pid`);
     this.#tools.onMessage = async (message) => {
       this.#logger.info('message on channel %s, session %s', message.channel_id, message.session_id);
       await this.receive(message);

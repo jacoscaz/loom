@@ -64,7 +64,7 @@ await store.open();
 // ============================================================================
 
 const runner = new AgentRunner({
-  name: 'sage',
+  name: 'Sage',
   completion_model,
   store,
   prompts,
@@ -103,7 +103,7 @@ const notes = new NotesToolServer({
   postgres: {
     hostname: env.POSTGRES_HOSTNAME,
     port: env.POSTGRES_PORT,
-    database: env.POSTGRES_NOTES_DATABASE ?? 'notes',
+    database: env.POSTGRES_NOTES_DATABASE,
     username: env.POSTGRES_USERNAME,
     password: env.POSTGRES_PASSWORD,
     // schema: env.POSTGRES_SCHEMA,
@@ -111,6 +111,10 @@ const notes = new NotesToolServer({
   logger,
 });
 await runner.tools.addLocalServer(notes);
+
+// ============================================================================
+//                                    Init
+// ============================================================================
 
 await runner.init();
 
