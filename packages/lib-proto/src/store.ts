@@ -1,9 +1,9 @@
 
 import { type ToolRespBlock } from "./blocks/index.js";
-import { type Message } from "./messages.js";
+import { type ToolEventMessage, type ToolRespMessage, type AgentMessage, type Message } from "./messages.js";
 
 export interface ActivationOutput {
-  message: Message;
+  message: AgentMessage | ToolRespMessage | ToolEventMessage;
   /**
    * False for messages the model must still see, i.e. tool responses: they
    * trigger the next activation.
@@ -56,6 +56,17 @@ export type SessionType =
   | 'background'
   | 'compaction';
 
+export interface ActiveSession {
+  session_id: string;
+  channel_id: string;
+  tool_server: string;
+  session_type: SessionType;
+  /** Who or what is on the other side of the channel, if known. */
+  description: string | null;
+  /** When the latest activation completed, null if there was none. */
+  activated_at: Date | null;
+}
+
 /**
  * Models a persistence layer that stores session information, allowing
  * sessions to survive process restarts and generally persist over time.
@@ -65,20 +76,36 @@ export interface Store {
   open(): void | Promise<void>;
   close(): void | Promise<void>;
 
-  /**
-   * Ensures that a session with the given ID exists in the store.
-   * Creates a new session if one does not exist already. The type, which
-   * defaults to 'interactive', only applies to newly created sessions.
-   */
-  ensureSession(session_id: string | null | undefined, channel_id: string | null | undefined, type?: SessionType): Promise<string>;
-
   insertMessage(session_id: string, message: Message): Promise<void>;
 
+
   /**
-   * Returns a list of session IDs that have unprocessed messages, optionally
-   * limited to sessions of the given type.
+   * Returns the session ID for the session that matches the given channel,
+   * tool server and session type. If no such session exists a new one will
+   * be created. Sessions that match the channel_id but have a different
+   * tool_server or type will be ignored and the new session will be set as
+   * the active session for that channel. The description, if given, replaces
+   * that of the session.
    */
-  getIDsOfSessionsWithUnprocessedMessages(type?: SessionType): Promise<string[]>;
+  upsertSession(tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<string>;
+
+  /**
+   * Returns a list of session information for sessions that have unprocessed
+   * messages, optionally limited to sessions of the given type. Returns only
+   * sessions set as active for their respective given channel.
+   */
+  getSessionsWithUnprocessedMessages(type?: SessionType): Promise<{ session_id: string; channel_id: string; tool_server: string; session_type: SessionType }[]>;
+
+  /**
+   * Returns information about the active session of the given channel, if any.
+   */
+  getActiveSessionForChannel(channel_id: string): Promise<{ session_id: string; channel_id: string; tool_server: string; session_type: SessionType } | undefined>;
+
+  /**
+   * Returns the active session of each channel, optionally limited to sessions
+   * of the given type. The most recently activated ones come first.
+   */
+  getActiveSessions(type?: SessionType): Promise<ActiveSession[]>;
 
   /**
    * Returns the messages for the given session ID.
@@ -89,26 +116,6 @@ export interface Store {
    * Returns the metrics of the given session, if it exists.
    */
   getSessionMetrics(session_id: string): Promise<SessionMetrics | undefined>;
-
-  /**
-   * Returns the ID of the channel the given session is bound to, if any.
-   */
-  getSessionChannel(session_id: string): Promise<string | undefined>;
-
-  /**
-   * Returns the type of the given session, if it exists.
-   */
-  getSessionType(session_id: string): Promise<SessionType | undefined>;
-
-  /**
-   * Returns the session ID for the given channel, if one exists.
-   */
-  getActiveSessionForChannel(channel_id: string): Promise<string | undefined>;
-
-  /**
-   * Associates the given channel with the given session ID.
-   */
-  setActiveSessionForChannel(channel_id: string, session_id: string): Promise<void>;
 
   /**
    * Applies the given handler to the messages for the given session ID,

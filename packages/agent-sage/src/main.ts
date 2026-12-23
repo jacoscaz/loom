@@ -87,16 +87,16 @@ const telegram = new TelegramToolServer({
   poll_timeout_seconds: 30,
   logger: runner.logger.child('[tools:telegram]'),
 });
-await runner.tools.addLocalServer(telegram);
+await runner.addToolServer(telegram);
 
 const shell = new ShellToolServer();
-await runner.tools.addLocalServer(shell);
+await runner.addToolServer(shell);
 
 const time = new TimeToolServer();
-await runner.tools.addLocalServer(time);
+await runner.addToolServer(time);
 
 const file = new FileToolServer();
-await runner.tools.addLocalServer(file);
+await runner.addToolServer(file);
 
 const notes = new NotesToolServer({
   embedding_model,
@@ -110,7 +110,7 @@ const notes = new NotesToolServer({
   },
   logger,
 });
-await runner.tools.addLocalServer(notes);
+await runner.addToolServer(notes);
 
 // ============================================================================
 //                                    Init

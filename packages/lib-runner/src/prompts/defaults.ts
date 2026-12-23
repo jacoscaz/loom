@@ -13,7 +13,7 @@ const getIdentityPartial = (name: string) => `<identity>\nYour name is ${name}. 
 // ============================================================================
 
 const session_info: Record<SessionType, string> = {
-  interactive: `This session is an interactive, multi-turn session. Your thinking and unmarked output is private to you and cannot be seen by anyone else. ALWAYS use tools to interact with the outside world, such as when replying to a user.`,
+  interactive: `This session is an interactive, multi-turn session. Your text output is sent to the user on the channel of this session: to reply, just write. Your thinking is private to you and cannot be seen by anyone else.`,
   background: `This session is a single-turn background session. This session runs for one turn only, and then ends. Your text output is returned as the result of this session.`,
   compaction: `This session is a single-turn compaction session. This session runs for one turn only, and then ends. Your text output is returned as the result of this session.`,
 };

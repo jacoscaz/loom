@@ -1,6 +1,6 @@
 
 import { formatRFC7231, format } from 'date-fns';
-import { LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 
 const GET_TIME_NAME = 'get';
 
@@ -9,7 +9,7 @@ const GET_TIME_DESC = `Return the current time in RFC7231 format and in the loca
 interface GetTimeParams {
 }
 
-export const registerGet = (server: LocalToolServer) => {
+export const registerGet = (server: ToolServerV2) => {
   server.addTool<GetTimeParams>(GET_TIME_NAME, GET_TIME_DESC, async () => {
     const time = new Date();
     const data = `${formatRFC7231(time)} (local time: ${format(time, 'HH:mm X')})`;

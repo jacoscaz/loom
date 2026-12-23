@@ -2,13 +2,13 @@
 import type { Generated, Insertable, Selectable, UpdateResult } from "kysely";
 import { ensureTrx, sql, type DB } from "../client.js";
 import { randomUUIDv7 } from "node:crypto";
-import type { ActivationUsage, SessionMetrics, SessionType } from "@loom/lib-proto";
+import type { ActivationUsage, ActiveSession, SessionMetrics, SessionType } from "@loom/lib-proto";
 
 export interface DBSession {
   /** Session id. */
   id: string;
   /** Channel the session is associated with, e.g. `telegram:<chat_id>`. */
-  channel_id: string | null;
+  channel_id: string;
   /** Whether this session is the active session for its channel. */
   channel_active: boolean;
   type: Generated<SessionType>;
@@ -24,45 +24,89 @@ export interface DBSession {
   cached_tokens_count: Generated<number>;
   /** Total output tokens. */
   output_tokens_count: Generated<number>;
+  /** Tool server that handled this session. */
+  tool_server: string;
+  /** Who or what is on the other side of the channel, if known. */
+  description: string | null;
 }
 
 export type InsertableSession = Insertable<DBSession>;
 export type SelectableSession = Selectable<DBSession>;
 
 /** Creates the session, of the given type, if it does not exist yet. */
-export const ensureSession = async (db: DB, session_id: string, channel_id?: string | null, type: SessionType = 'interactive'): Promise<string> => {
+export const upsertSession = async (db: DB, tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<string> => {
   return await ensureTrx(db, async (trx) => {
-    const existing = await trx.selectFrom('sessions')
-      .where('id', '=', session_id)
-      .select('channel_id')
-      .executeTakeFirst();
-
-    if (existing) {
-      if (existing.channel_id && existing.channel_id !== channel_id) {
-        throw new Error(`Session ${session_id} already exists with different channel: ${existing.channel_id ?? 'null'} vs ${channel_id ?? 'null'}`);
+    if (session_id) {
+      const existing = await trx.selectFrom('sessions')
+        .where('id', '=', session_id)
+        .select(['channel_id', 'tool_server', 'type'])
+        .executeTakeFirst();
+      if (existing) {
+        if (existing.channel_id !== channel_id || existing.tool_server !== tool_server || existing.type !== type) {
+          throw new Error(`Session ${session_id} already exists with different channel: ${existing.channel_id ?? 'null'} vs ${channel_id ?? 'null'}`);
+        }
       }
-    } else {
-      await trx.insertInto('sessions')
-        .values({ id: session_id, type, channel_id, created_at: new Date(), channel_active: !!channel_id })
-        .execute();
     }
+    const existing = await trx.selectFrom('sessions')
+      .where('channel_id', '=', channel_id)
+      .where('tool_server', '=', tool_server)
+      .where('type', '=', type)
+      .where('channel_active', '=', true)
+      .select(['channel_id', 'tool_server', 'type', 'id'])
+      .executeTakeFirst();
+    if (existing) {
+      if (description !== undefined) {
+        await trx.updateTable('sessions')
+          .where('id', '=', existing.id)
+          .set({ description })
+          .execute();
+      }
+      return existing.id;
+    }
+    // The new session takes over the channel: at most one can be active.
+    await trx.updateTable('sessions')
+      .where('channel_id', '=', channel_id)
+      .where('channel_active', '=', true)
+      .set({ channel_active: false })
+      .execute();
+    session_id = randomUUIDv7();
+    await trx.insertInto('sessions')
+      .values({
+        id: session_id,
+        type,
+        channel_id,
+        tool_server,
+        created_at: new Date(),
+        channel_active: true,
+        description: description ?? null,
+      })
+      .execute();
     return session_id;
   });
 };
 
 /**
- * Ids of the sessions that have at least one unprocessed message, optionally
+ * The active sessions that have at least one unprocessed message, optionally
  * limited to those of the given type.
  */
-export const selectSessionsWithUnprocessedMessages = async (db: DB, type?: SessionType): Promise<string[]> => {
-  const rows = await db.selectFrom('messages')
-    .innerJoin('sessions', 'sessions.id', 'messages.session_id')
-    .where('messages.processed_at', 'is', null)
-    .$if(type !== undefined, qb => qb.where('sessions.type', '=', type!))
-    .select('messages.session_id')
-    .distinct()
+export const selectSessionsWithUnprocessedMessages = async (db: DB, type?: SessionType): Promise<{ session_id: string; channel_id: string; tool_server: string; session_type: SessionType }[]> => {
+  const rows = await db.selectFrom('sessions as s')
+    .where('s.channel_active', '=', true)
+    .$if(type !== undefined, qb => qb.where('s.type', '=', type!))
+    .where('s.id', 'in',
+      qb => qb.selectFrom('messages as m')
+        .where('m.processed_at', 'is', null)
+        .select('m.session_id')
+        .distinct()
+    )
+    .select([
+      's.id as session_id',
+      's.channel_id',
+      's.tool_server',
+      's.type as session_type',
+    ])
     .execute();
-  return rows.map(r => r.session_id);
+  return rows;
 };
 
 export const selectSessionMetrics = async (db: DB, session_id: string): Promise<SessionMetrics | undefined> => {
@@ -103,13 +147,22 @@ export const selectSessionType = async (db: DB, session_id: string): Promise<Ses
   return row?.type;
 };
 
-export const selectActiveSessionForChannel = async (db: DB, channel_id: string): Promise<string | undefined> => {
+export const selectActiveSessionForChannel = async (db: DB, channel_id: string): Promise<{ session_id: string; channel_id: string; tool_server: string; session_type: SessionType } | undefined> => {
   return await db.selectFrom('sessions')
     .where('channel_id', '=', channel_id)
     .where('channel_active', '=', true)
-    .select('id')
-    .executeTakeFirst()
-    .then(rows => rows?.id);
+    .select(['id as session_id', 'channel_id', 'tool_server', 'type as session_type'])
+    .executeTakeFirst();
+};
+
+/** The active session of each channel, most recently activated first. */
+export const selectActiveSessions = async (db: DB, type?: SessionType): Promise<ActiveSession[]> => {
+  return await db.selectFrom('sessions')
+    .where('channel_active', '=', true)
+    .$if(type !== undefined, qb => qb.where('type', '=', type!))
+    .select(['id as session_id', 'channel_id', 'tool_server', 'type as session_type', 'description', 'activated_at'])
+    .orderBy('activated_at', ob => ob.desc().nullsLast())
+    .execute();
 };
 
 export const updateActiveSessionForChannel = async (db: DB, channel_id: string, session_id: string): Promise<void> => {

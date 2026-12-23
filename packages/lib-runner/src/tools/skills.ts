@@ -1,5 +1,5 @@
 
-import { type LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 
 const DELEGATING_NAME = 'delegating to child sessions';
 
@@ -18,6 +18,15 @@ Use session_run_sync when you cannot proceed without the result. Use session_run
 
 Raise max_steps (default: 100) for long tasks: a session that runs out of steps fails without returning its work.`;
 
-export const registerSkills = (server: LocalToolServer) => {
+const REACHING_OUT_NAME = 'reaching out to users';
+
+const REACHING_OUT_DESC = `What you write in a background session is not seen by any user. To tell a user something from there, e.g. when a reminder fires, use session_send with the channel of your chat with them: the session running that chat gets your message and passes it on.
+
+Use the channel you were given, e.g. in the note of a reminder. Only if there is none, or if it no longer works, look for it with session_list. Never guess: if it is not clear who the message is for, do not send it.
+
+When you receive such a message in an interactive session, it comes from yourself and not from the user: tell the user what they need to know in your own words.`;
+
+export const registerSkills = (server: ToolServerV2) => {
   server.addSkill(DELEGATING_NAME, DELEGATING_DESC);
+  server.addSkill(REACHING_OUT_NAME, REACHING_OUT_DESC);
 };

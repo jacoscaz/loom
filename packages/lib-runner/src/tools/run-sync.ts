@@ -1,6 +1,6 @@
 
 import { type UserMessage } from "@loom/lib-proto";
-import { type LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 import { type SessionToolServerOpts } from "./server.js";
 import { runSession } from "./helpers.js";
 
@@ -15,7 +15,7 @@ interface RunSyncParams {
   max_steps?: number;
 }
 
-export const registerRunSessionSyncTool= (server: LocalToolServer, server_opts: SessionToolServerOpts) => {
+export const registerRunSessionSyncTool= (server: ToolServerV2, server_opts: SessionToolServerOpts) => {
   server.addTool<RunSyncParams>(RUN_SYNC_NAME, RUN_SYNC_DESCRIPTION, async (run_opts) => {
     const message: UserMessage = { role: 'user', blocks: [{ type: 'data', mime: 'text/plain', data: run_opts.prompt }] };
     const blocks = await runSession(server_opts, { type: 'background', message, ...run_opts });

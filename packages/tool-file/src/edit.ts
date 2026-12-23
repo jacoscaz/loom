@@ -1,5 +1,5 @@
 
-import { LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
 
@@ -25,7 +25,7 @@ interface EditParams {
   replacement: string;
 }
 
-export const registerEdit = (server: LocalToolServer) => {
+export const registerEdit = (server: ToolServerV2) => {
   server.addTool<EditParams>(EDIT_NAME, EDIT_DESC, async ({ path, pattern, replacement }) => {
 
     // Handle file creation case

@@ -10,8 +10,7 @@ import {
 } from "@loom/lib-proto";
 
 import {
-  type LocalToolServer,
-  ToolServerManager,
+  ToolServerV2,
 } from "@loom/lib-tools";
 
 import { type SessionToolServerOpts } from "./server.js";
@@ -57,7 +56,7 @@ const countCurrentMessages = (history: Message[]): number => {
   return call - previous;
 };
 
-export const registerCompactTool = (server: LocalToolServer, server_opts: SessionToolServerOpts) => {
+export const registerCompactTool = (server: ToolServerV2, server_opts: SessionToolServerOpts) => {
   // const compaction_model = server_opts.compaction_model ?? server_opts.completion_model;
   server.addTool<CompactParams>(COMPACT_NAME, COMPACT_DESCRIPTION, async ({ keep_recent = DEFAULT_KEEP_RECENT }, { session_id }) => {
     if (!Number.isInteger(keep_recent) || keep_recent < MIN_KEEP_RECENT) {
@@ -79,7 +78,7 @@ export const registerCompactTool = (server: LocalToolServer, server_opts: Sessio
       const results = await runSession(server_opts, {
         type: 'compaction',
         // Compaction does not require any tool
-        tools: new ToolServerManager(),
+        // tools: new ToolServerManager(),
         message,
       });
       // The transcript is deleted once this handler returns: throwing is what

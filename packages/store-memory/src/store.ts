@@ -1,5 +1,5 @@
 
-import { type ActivationHandler, type Block, type CompactionHandler, getCompactionLength, type Message, type SessionMetrics, type SessionType, type Store, type ToolRespBlock } from "@loom/lib-proto";
+import { type ActivationHandler, type ActiveSession, type Block, type CompactionHandler, getCompactionLength, type Message, type SessionMetrics, type SessionType, type Store, type ToolRespBlock } from "@loom/lib-proto";
 import { randomUUIDv7 } from "node:crypto";
 
 interface Entry {
@@ -14,6 +14,21 @@ interface Entry {
    * agent has yet to process: incoming events and tool responses.
    */
   processed_at?: number;
+}
+
+/**
+ * Plays the role of a row of Postgres' `sessions` table.
+ */
+interface Session {
+  id: string;
+  channel_id: string;
+  /** Whether this is the active session for its channel: at most one is. */
+  channel_active: boolean;
+  tool_server: string;
+  type: SessionType;
+  description: string | null;
+  metrics: SessionMetrics;
+  entries: Entry[];
 }
 
 const isEntryProcessed = (entry: Entry): boolean => entry.processed_at !== undefined;
@@ -45,20 +60,8 @@ const orderForHistory = (a: Entry, b: Entry): number => {
  */
 export class MemoryStore implements Store {
 
-  // Maps session ids to message entries
-  #sessions: Map<string, Entry[]> = new Map();
-
-  // Maps channel ids to session ids
-  #channels_sessions: Map<string, string> = new Map();
-
-  // Maps session ids to channel ids
-  #sessions_channels: Map<string, string> = new Map();
-
-  // Maps session ids to types; sessions missing from it are interactive
-  #sessions_types: Map<string, SessionType> = new Map();
-
-  // Maps session ids to metrics; sessions missing from it were never activated
-  #sessions_metrics: Map<string, SessionMetrics> = new Map();
+  // Maps session ids to sessions
+  #sessions: Map<string, Session> = new Map();
 
   /** Counts every inserted message; plays the role of Postgres' `id`. */
   #arrival: number = 0;
@@ -68,56 +71,67 @@ export class MemoryStore implements Store {
 
   async close(): Promise<void> {
     this.#sessions.clear();
-    this.#channels_sessions.clear();
-    this.#sessions_channels.clear();
-    this.#sessions_types.clear();
-    this.#sessions_metrics.clear();
   }
 
-  async ensureSession(session_id: string, channel_id: string | null | undefined, type: SessionType = 'interactive'): Promise<string> {
-
-    // A session bound to a channel must not be re-bound to a different
-    // one: mirroring store-postgres, which raises on such a conflict.
-    const bound = this.#sessions_channels.get(session_id);
-    if (bound && bound !== channel_id) {
-      throw new Error(`Session ${session_id} already exists with different channel: ${bound} vs ${channel_id ?? 'null'}`);
+  async upsertSession(tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<string> {
+    // As in store-postgres, a provided session_id is only checked for
+    // conflicts: new sessions always get an ID of their own.
+    const known = session_id ? this.#sessions.get(session_id) : undefined;
+    if (known && (known.channel_id !== channel_id || known.tool_server !== tool_server || known.type !== type)) {
+      throw new Error(`Session ${session_id} already exists with different channel: ${known.channel_id} vs ${channel_id}`);
     }
-
-    // Unknown sessions are inserted; a provided channel binds and
-    // activates on insertion, mirroring store-postgres.
-    const known = this.#sessions.has(session_id) || bound !== undefined;
-    if (channel_id && !known) {
-      this.#sessions_channels.set(session_id, channel_id);
-      this.#channels_sessions.set(channel_id, session_id);
+    const active = this.#findActiveSession(channel_id);
+    if (active && active.tool_server === tool_server && active.type === type) {
+      active.description = description ?? active.description;
+      return active.id;
     }
-
-    if (!known) {
-      this.#sessions_types.set(session_id, type);
+    // The new session takes over the channel.
+    if (active) {
+      active.channel_active = false;
     }
+    const id = randomUUIDv7();
+    this.#sessions.set(id, {
+      id,
+      channel_id,
+      channel_active: true,
+      tool_server,
+      type,
+      description: description ?? null,
+      metrics: {
+        activated_at: null,
+        prompt_size: 0,
+        input_tokens_count: 0,
+        cached_tokens_count: 0,
+        output_tokens_count: 0,
+      },
+      entries: [],
+    });
+    return id;
+  }
 
-    // An empty session may exist before its first message arrives.
-    if (!this.#sessions.has(session_id)) {
-      this.#sessions.set(session_id, []);
-    }
-
-    return session_id;
+  #findActiveSession(channel_id: string): Session | undefined {
+    return Array.from(this.#sessions.values())
+      .find(session => session.channel_active && session.channel_id === channel_id);
   }
 
   async insertMessage(session_id: string, message: Message): Promise<void> {
-    const entries = this.#sessions.get(session_id) ?? [];
-    entries.push({ message, order: this.#arrival += 1 });
-    this.#sessions.set(session_id, entries);
+    // Mirrors the foreign key between messages and sessions in Postgres.
+    const session = this.#sessions.get(session_id);
+    if (!session) {
+      throw new Error(`no session found with id ${session_id}`);
+    }
+    session.entries.push({ message, order: this.#arrival += 1 });
   }
 
-  async getIDsOfSessionsWithUnprocessedMessages(type?: SessionType): Promise<string[]> {
-    return Array.from(this.#sessions.entries())
-      .filter(([, entries]) => entries.some(entry => !isEntryProcessed(entry)))
-      .map(([id]) => id)
-      .filter(id => !type || (this.#sessions_types.get(id) ?? 'interactive') === type);
+  async getSessionsWithUnprocessedMessages(type?: SessionType): Promise<{ session_id: string; channel_id: string; tool_server: string; session_type: SessionType }[]> {
+    return Array.from(this.#sessions.values())
+      .filter(session => session.channel_active && (type === undefined || session.type === type))
+      .filter(session => session.entries.some(entry => !isEntryProcessed(entry)))
+      .map(({ id, channel_id, tool_server, type }) => ({ session_id: id, channel_id, tool_server, session_type: type }));
   }
 
   async getSessionMessages(session_id: string): Promise<Message[]> {
-    const entries = this.#sessions.get(session_id);
+    const entries = this.#sessions.get(session_id)?.entries;
     if (!entries) {
       return [];
     }
@@ -125,10 +139,11 @@ export class MemoryStore implements Store {
   }
 
   async getMessagesForActivation(session_id: string, handler: ActivationHandler): Promise<boolean> {
-    const entries = this.#sessions.get(session_id);
-    if (!entries) {
+    const session = this.#sessions.get(session_id);
+    if (!session) {
       return false;
     }
+    const { entries } = session;
     // Only the messages present now, and not those inserted while the
     // handler is running, are flagged as processed below.
     const unprocessed = entries.filter(entry => !isEntryProcessed(entry));
@@ -153,20 +168,20 @@ export class MemoryStore implements Store {
     for (const { message, processed } of output) {
       entries.push({ message, order: this.#arrival += 1, ...(processed ? { processed_at: now } : {}) });
     }
-    const metrics = this.#sessions_metrics.get(session_id);
-    this.#sessions_metrics.set(session_id, {
+    const { metrics } = session;
+    session.metrics = {
       activated_at: new Date(),
       prompt_size: usage.input_size,
-      input_tokens_count: (metrics?.input_tokens_count ?? 0) + usage.input_size,
-      cached_tokens_count: (metrics?.cached_tokens_count ?? 0) + usage.cached_size,
-      output_tokens_count: (metrics?.output_tokens_count ?? 0) + usage.output_size,
-    });
+      input_tokens_count: metrics.input_tokens_count + usage.input_size,
+      cached_tokens_count: metrics.cached_tokens_count + usage.cached_size,
+      output_tokens_count: metrics.output_tokens_count + usage.output_size,
+    };
     return true;
   }
 
   async setToolResponse(session_id: string, response: ToolRespBlock): Promise<void> {
     const matches = (block: Block) => block.type === 'tool_resp' && block.call_id === response.call_id;
-    const entry = (this.#sessions.get(session_id) ?? []).find(({ message, processed_at }) => {
+    const entry = (this.#sessions.get(session_id)?.entries ?? []).find(({ message, processed_at }) => {
       return processed_at === undefined && message.role === 'tool_resp' && message.blocks.some(matches);
     });
     if (!entry) {
@@ -180,7 +195,7 @@ export class MemoryStore implements Store {
   }
 
   async getMessagesForCompaction(session_id: string, keep_recent: number, handler: CompactionHandler): Promise<boolean> {
-    const entries = this.#sessions.get(session_id);
+    const entries = this.#sessions.get(session_id)?.entries;
     if (!entries) {
       return false;
     }
@@ -203,37 +218,42 @@ export class MemoryStore implements Store {
   }
 
   async getSessionMetrics(session_id: string): Promise<SessionMetrics | undefined> {
-    if (!this.#sessions.has(session_id)) {
-      return undefined;
-    }
-    return {
-      activated_at: null,
-      prompt_size: 0,
-      input_tokens_count: 0,
-      cached_tokens_count: 0,
-      output_tokens_count: 0,
-      ...this.#sessions_metrics.get(session_id),
-    };
+    const session = this.#sessions.get(session_id);
+    return session && { ...session.metrics };
   }
 
   async getSessionChannel(session_id: string): Promise<string | undefined> {
-    return this.#sessions_channels.get(session_id);
+    return this.#sessions.get(session_id)?.channel_id;
   }
 
   async getSessionType(session_id: string): Promise<SessionType | undefined> {
-    if (!this.#sessions.has(session_id)) {
-      return undefined;
-    }
-    return this.#sessions_types.get(session_id) ?? 'interactive';
+    return this.#sessions.get(session_id)?.type;
   }
 
-  async getActiveSessionForChannel(channel_id: string): Promise<string | undefined> {
-    return this.#channels_sessions.get(channel_id);
+  async getActiveSessionForChannel(channel_id: string): Promise<{ session_id: string; channel_id: string; tool_server: string; session_type: SessionType } | undefined> {
+    const session = this.#findActiveSession(channel_id);
+    return session && { session_id: session.id, channel_id, tool_server: session.tool_server, session_type: session.type };
+  }
+
+  async getActiveSessions(type?: SessionType): Promise<ActiveSession[]> {
+    return Array.from(this.#sessions.values())
+      .filter(session => session.channel_active && (type === undefined || session.type === type))
+      .map(({ id, channel_id, tool_server, type, description, metrics }) => ({
+        session_id: id, channel_id, tool_server, session_type: type, description, activated_at: metrics.activated_at,
+      }))
+      .sort((a, b) => (b.activated_at?.getTime() ?? 0) - (a.activated_at?.getTime() ?? 0));
   }
 
   async setActiveSessionForChannel(channel_id: string, session_id: string): Promise<void> {
-    this.#channels_sessions.set(channel_id, session_id);
-    this.#sessions_channels.set(session_id, channel_id);
+    const session = this.#sessions.get(session_id);
+    if (session?.channel_id !== channel_id) {
+      throw new Error(`no session found with id ${session_id} for channel ${channel_id}`);
+    }
+    const active = this.#findActiveSession(channel_id);
+    if (active) {
+      active.channel_active = false;
+    }
+    session.channel_active = true;
   }
 
 };

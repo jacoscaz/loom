@@ -1,10 +1,10 @@
 
-import { LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 import { registerExecSync } from "./exec-sync.js";
 import { registerExecAsync } from "./exec-async.js";
 import { registerSkills } from "./skills.js";
 
-export class ShellToolServer extends LocalToolServer {
+export class ShellToolServer extends ToolServerV2 {
 
   constructor() {
     super('shell');

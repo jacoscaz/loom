@@ -2,7 +2,7 @@
 import type { AudioBlock, DataBlock, ImageBlock, TextBlock, UserMessage } from "@loom/lib-proto";
 import type { Logger } from "pinetto";
 import { type TelegramClient } from "./client.js";
-import { type TelegramUpdate } from "./types/message.js";
+import { type TelegramChat, type TelegramUpdate } from "./types/message.js";
 
 /** Minimal logger surface used by this module (satisfied by pinetto). */
 export type TelegramLogger = Pick<Logger, 'error' | 'warn' | 'info'>;
@@ -16,6 +16,12 @@ export const userUrl = (user_id: number): string => `telegram:${user_id}`;
 
 /** Telegram chat URL, used as the UserMessage's `channel_id`. */
 export const chatChannel = (chat_id: number): string => `telegram:${chat_id}`;
+
+/** Describes who is in a chat, for the agent to tell chats apart. */
+export const describeChat = ({ type, title, first_name, username }: TelegramChat): string => {
+  const name = [title ?? first_name, username && `@${username}`].filter(Boolean).join(', ');
+  return `Telegram ${type} chat${name ? `: ${name}` : ''}`;
+};
 
 /**
  * Detects the image MIME type from magic bytes. Returns `undefined` for

@@ -1,6 +1,6 @@
 
 import { isUtf8 } from "node:buffer";
-import { LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 import { sanitizeForJsonb, sniffContentType } from "@loom/lib-utils";
 import { readFile } from "fs/promises";
 
@@ -34,7 +34,7 @@ interface ReadParams {
   line_offset?: number;
 }
 
-export const registerRead = (server: LocalToolServer) => {
+export const registerRead = (server: ToolServerV2) => {
   server.addTool<ReadParams>(READ_NAME, READ_DESC, async ({ path, char_limit, char_offset, line_limit, line_offset }) => {
     // Content negotiation: sniff before decoding. Images are returned as
     // visual blocks (sharp-normalized); unknown binaries are rejected with

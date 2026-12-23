@@ -1,5 +1,5 @@
 
-import { LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 import { execHelper } from "./exec-wrapper.js";
 
 const EXEC_SYNC_NAME = 'exec_sync';
@@ -16,7 +16,7 @@ interface ExecSyncParams {
   timeout?: number;
 }
 
-export const registerExecSync = (server: LocalToolServer) => {
+export const registerExecSync = (server: ToolServerV2) => {
   server.addTool<ExecSyncParams>(EXEC_SYNC_NAME, EXEC_SYNC_DESC, async ({ command, timeout = 10 }) => {
     const [blocks, pid] = await execHelper(command, { timeout: timeout * 1000 });
     return blocks;

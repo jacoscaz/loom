@@ -1,5 +1,5 @@
 
-import { LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 import { ToolEventMessage } from "@loom/lib-proto";
 import { execHelper } from "./exec-wrapper.js";
 
@@ -17,7 +17,7 @@ interface ExecAsyncParams {
   timeout?: number;
 }
 
-export const registerExecAsync = (server: LocalToolServer) => {
+export const registerExecAsync = (server: ToolServerV2) => {
   server.addTool<ExecAsyncParams>(EXEC_ASYNC_NAME, EXEC_ASYNC_DESC, async ({ command, timeout = 10 }, { session_id }) => {
     setImmediate(() => {
       execHelper(command, { timeout: timeout * 1000 }).then(([blocks, pid]) => {
@@ -28,7 +28,7 @@ export const registerExecAsync = (server: LocalToolServer) => {
           channel_id: `child_process:${pid}`,
           blocks,
         };
-        server.sendMessage(message);
+        server.sendAsyncToolServerMessage(message, { session_id });
       });
     });
     return [{ type: 'data', mime: 'text/plain', data: 'The command is currently running in the background. Results will be sent when complete.' }];

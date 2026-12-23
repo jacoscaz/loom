@@ -7,8 +7,8 @@ const prompt = (session_type: SessionType) => default_prompts.getSystemPrompt({ 
 
 describe('default prompts', () => {
 
-  test('interactive sessions are told that their output is private', () => {
-    assert.match(prompt('interactive'), /output is private/);
+  test('interactive sessions are told that their output is sent to the user', () => {
+    assert.match(prompt('interactive'), /text output is sent to the user/);
   });
 
   for (const type of ['background', 'compaction'] as const) {

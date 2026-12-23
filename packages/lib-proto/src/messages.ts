@@ -11,6 +11,8 @@ import {
   RefusalBlock,
 } from "./blocks/index.js";
 
+import { type SessionType } from "./store.js";
+
 /**
  *
  */
@@ -33,6 +35,10 @@ export interface BaseMessage {
    * message should be sent on.
    */
   channel_id?: string;
+  /**
+   * Name of the tool server that sent this message.
+   */
+  tool_server?: string;
 }
 
 /**
@@ -114,15 +120,32 @@ export type Message = AgentMessage | UserMessage | ToolRespMessage | ToolDeclMes
  * about things that happened outside the conversation, and user messages
  * forwarded from the transport the server implements.
  */
-export type ServerPushMessage = ToolEventMessage | UserMessage;
+export type AsyncToolServerMessage = ToolEventMessage | UserMessage;
 
 /**
- * The addressing context of a message exchange: the session a tool call is
- * made on behalf of, plus the optional channel it belongs to. Handlers
- * receive it so that responses (and asynchronous follow-ups) can be routed
- * back without threading whole messages through every layer.
+ * A tool call is made synchronously with respect to the activation loop.
+ * Therefore, the session_id is always available by definition and does not
+ * need to be resolved. Other bits of context information, such channel_id
+ * and session_type, are available in the session runner.
  */
-export interface MessageContext {
+export interface ToolCallContext {
   session_id: string;
-  channel_id?: string;
 }
+
+/**
+ * When a message is sent asynchronously with respect to the activation loop
+ * the session_id may need to be resolved from the context in which the message
+ * is sent/received.
+ */
+export type AsyncMessageContext =
+  | { session_id: string }
+  | {
+      channel_id: string;
+      tool_server: string;
+      session_type: SessionType;
+      /**
+       * Who or what is on the other side of the channel, e.g. the name of a
+       * user. Helps the agent choose which session to send a message to.
+       */
+      description?: string;
+    };

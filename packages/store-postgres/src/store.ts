@@ -1,6 +1,7 @@
 
 import {
   type ActivationHandler,
+  type ActiveSession,
   type CompactionHandler,
   type Message,
   type SessionMetrics,
@@ -9,7 +10,7 @@ import {
   type ToolRespBlock,
 } from "@loom/lib-proto";
 import { type DB, type PostgresOpts, getDB } from "./database/client.js";
-import { ensureSession, selectActiveSessionForChannel, selectSessionChannel, selectSessionMetrics, selectSessionType, selectSessionsWithUnprocessedMessages, updateActiveSessionForChannel } from "./database/tables/sessions.js";
+import { upsertSession, selectActiveSessionForChannel, selectActiveSessions, selectSessionChannel, selectSessionMetrics, selectSessionType, selectSessionsWithUnprocessedMessages, updateActiveSessionForChannel } from "./database/tables/sessions.js";
 import { insertMessage, selectHistory, selectMessagesForActivation, selectMessagesForCompaction, toMessage, updateToolResponse } from "./database/tables/messages.js";
 
 import { type Logger } from "pinetto";
@@ -39,8 +40,8 @@ export class PostgresStore implements Store {
     return this.#db;
   }
 
-  async ensureSession(id: string, channel_id: string | null | undefined, type?: SessionType): Promise<string> {
-    return await ensureSession(this.#safeDb(), id, channel_id, type);
+  async upsertSession(tool_server: string, channel_id: string, session_type: SessionType, session_id?: string, description?: string): Promise<string> {
+    return await upsertSession(this.#safeDb(), tool_server, channel_id, session_type, session_id, description);
   }
 
   async insertMessage(session_id: string, message: Message): Promise<void> {
@@ -63,7 +64,7 @@ export class PostgresStore implements Store {
     return await selectMessagesForCompaction(this.#safeDb(), session_id, keep_recent, handler);
   }
 
-  async getIDsOfSessionsWithUnprocessedMessages(type?: SessionType): Promise<string[]> {
+  async getSessionsWithUnprocessedMessages(type?: SessionType): Promise<{ session_id: string; channel_id: string; tool_server: string; session_type: SessionType }[]> {
     return await selectSessionsWithUnprocessedMessages(this.#safeDb(), type);
   }
 
@@ -79,8 +80,12 @@ export class PostgresStore implements Store {
     return await selectSessionType(this.#safeDb(), session_id);
   }
 
-  async getActiveSessionForChannel(channel_id: string): Promise<string | undefined> {
+  async getActiveSessionForChannel(channel_id: string): Promise<{ session_id: string; channel_id: string; tool_server: string; session_type: SessionType } | undefined> {
     return await selectActiveSessionForChannel(this.#safeDb(), channel_id);
+  }
+
+  async getActiveSessions(type?: SessionType): Promise<ActiveSession[]> {
+    return await selectActiveSessions(this.#safeDb(), type);
   }
 
   async setActiveSessionForChannel(channel_id: string, session_id: string): Promise<void> {

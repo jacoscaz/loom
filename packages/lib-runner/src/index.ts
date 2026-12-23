@@ -1,8 +1,8 @@
 
 export {
-  AgentRunner,
+  AgentRunner as AgentRunner,
   AgentRunnerOpts,
-} from './runner.js';
+} from './agent-runner.js';
 
 export {
   readEnv,

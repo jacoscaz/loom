@@ -3,11 +3,9 @@ import assert from 'node:assert';
 import { MemoryStore } from './store.js';
 
 /**
- * Channel<->session mapping tests, mirroring the semantics of
- * store-postgres' sessions table (channel_id + channel_active with a
- * partial unique index: at most one active session per channel). Resolving
- * or generating session ids is up to the caller: see lib-runner's
- * runner.test.ts.
+ * Channel<->session mapping tests: at most one session is active for each
+ * channel, mirroring the partial unique index of store-postgres' sessions
+ * table (channel_id + channel_active).
  */
 
 describe('MemoryStore channels', () => {
@@ -17,74 +15,92 @@ describe('MemoryStore channels', () => {
     assert.strictEqual(await store.getActiveSessionForChannel('telegram:1'), undefined);
   });
 
-  test('ensureSession(session, channel) creates and binds the active session', async () => {
+  test('upsertSession creates and activates a session for the channel', async () => {
     const store = new MemoryStore();
-    const id = await store.ensureSession('s1', 'telegram:1');
-    assert.strictEqual(id, 's1');
-    assert.strictEqual(await store.getActiveSessionForChannel('telegram:1'), 's1');
-    await store.close();
+    const id = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    assert.strictEqual((await store.getActiveSessionForChannel('telegram:1'))?.session_id, id);
+    assert.strictEqual(await store.getActiveSessionForChannel('telegram:2'), undefined);
   });
 
-  test('ensureSession with a known (session, channel) pair is idempotent', async () => {
+  test('upsertSession returns the active session when everything matches', async () => {
     const store = new MemoryStore();
-    await store.ensureSession('s1', 'telegram:1');
-    assert.strictEqual(await store.ensureSession('s1', 'telegram:1'), 's1');
-    assert.strictEqual(await store.getActiveSessionForChannel('telegram:1'), 's1');
-    await store.close();
+    const id = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    assert.strictEqual(await store.upsertSession('telegram', 'telegram:1', 'interactive'), id);
+    assert.strictEqual(await store.upsertSession('telegram', 'telegram:1', 'interactive', id), id);
   });
 
-  test('setActiveSessionForChannel overwrites the previous active session', async () => {
+  test('upsertSession replaces an active session with a different tool server or type', async () => {
     const store = new MemoryStore();
-    await store.ensureSession('s1', 'telegram:1');
-    await store.setActiveSessionForChannel('telegram:1', 's-explicit');
-    assert.strictEqual(await store.getActiveSessionForChannel('telegram:1'), 's-explicit');
-    await store.close();
+    const first = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const second = await store.upsertSession('other', 'telegram:1', 'interactive');
+    const third = await store.upsertSession('other', 'telegram:1', 'background');
+    assert.strictEqual(new Set([first, second, third]).size, 3);
+    assert.deepStrictEqual(await store.getActiveSessionForChannel('telegram:1'), {
+      session_id: third, channel_id: 'telegram:1', tool_server: 'other', session_type: 'background',
+    });
   });
 
-  test('ensureSession with an unknown explicit id and no channel stays detached', async () => {
+  test('upsertSession rejects an existing session that does not match', async () => {
     const store = new MemoryStore();
-    const id = await store.ensureSession('s-explicit', undefined);
-    assert.strictEqual(id, 's-explicit');
-    assert.strictEqual(await store.getActiveSessionForChannel('telegram:1'), undefined);
-    await store.close();
+    const id = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    await assert.rejects(store.upsertSession('telegram', 'telegram:2', 'interactive', id), /already exists/);
+    await assert.rejects(store.upsertSession('other', 'telegram:1', 'interactive', id), /already exists/);
+    await assert.rejects(store.upsertSession('telegram', 'telegram:1', 'background', id), /already exists/);
   });
 
-  test('ensureSession binds and activates the channel for an unknown explicit id', async () => {
+  test('setActiveSessionForChannel replaces the active session', async () => {
     const store = new MemoryStore();
-    const id = await store.ensureSession('s-explicit', 'telegram:1');
-    assert.strictEqual(id, 's-explicit');
-    assert.strictEqual(await store.getActiveSessionForChannel('telegram:1'), 's-explicit');
-    // Repeating the same pair stays idempotent.
-    assert.strictEqual(await store.ensureSession('s-explicit', 'telegram:1'), 's-explicit');
-    assert.strictEqual(await store.getActiveSessionForChannel('telegram:1'), 's-explicit');
-    await store.close();
+    const first = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    await store.upsertSession('telegram', 'telegram:1', 'background');
+    await store.setActiveSessionForChannel('telegram:1', first);
+    assert.strictEqual((await store.getActiveSessionForChannel('telegram:1'))?.session_id, first);
   });
 
-  test('ensureSession rejects a session bound to a different channel', async () => {
+  test('setActiveSessionForChannel rejects sessions of other channels', async () => {
     const store = new MemoryStore();
-    await store.ensureSession('s1', 'telegram:1');
-    await assert.rejects(
-      () => store.ensureSession('s1', 'telegram:2'),
-      /different channel/,
-    );
-    await store.close();
+    const first = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const second = await store.upsertSession('telegram', 'telegram:2', 'interactive');
+    await assert.rejects(store.setActiveSessionForChannel('telegram:1', second), /no session found/);
+    await assert.rejects(store.setActiveSessionForChannel('telegram:1', 'missing'), /no session found/);
+    assert.strictEqual((await store.getActiveSessionForChannel('telegram:1'))?.session_id, first);
   });
 
   test('getSessionChannel returns the channel a session is bound to', async () => {
     const store = new MemoryStore();
-    await store.ensureSession('s1', 'telegram:1');
-    await store.ensureSession('s2', undefined);
-    assert.strictEqual(await store.getSessionChannel('s1'), 'telegram:1');
-    assert.strictEqual(await store.getSessionChannel('s2'), undefined);
+    const id = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    assert.strictEqual(await store.getSessionChannel(id), 'telegram:1');
     assert.strictEqual(await store.getSessionChannel('missing'), undefined);
-    await store.close();
   });
 
   test('close() clears channel bindings', async () => {
     const store = new MemoryStore();
-    await store.ensureSession('s1', 'telegram:1');
+    await store.upsertSession('telegram', 'telegram:1', 'interactive');
     await store.close();
     assert.strictEqual(await store.getActiveSessionForChannel('telegram:1'), undefined);
+  });
+
+  test('getActiveSessions lists the active session of each channel, latest first', async () => {
+    const store = new MemoryStore();
+    const older = await store.upsertSession('telegram', 'list:1', 'interactive', undefined, 'old name');
+    const newer = await store.upsertSession('telegram', 'list:2', 'interactive');
+    const idle = await store.upsertSession('telegram', 'list:3', 'interactive');
+    const task = await store.upsertSession('notes', 'list:4', 'background');
+    // Replaced, hence no longer active.
+    await store.upsertSession('telegram', 'list:5', 'interactive');
+    await store.upsertSession('telegram', 'list:5', 'background');
+    for (const id of [older, newer]) {
+      await store.insertMessage(id, { role: 'user', blocks: [{ type: 'data', mime: 'text/plain', data: 'hi' }] });
+      await store.getMessagesForActivation(id, async () => ({ output: [], usage: { input_size: 0, cached_size: 0, output_size: 0 } }));
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    // Descriptions are replaced when given and kept otherwise.
+    await store.upsertSession('telegram', 'list:1', 'interactive', undefined, 'new name');
+    await store.upsertSession('telegram', 'list:1', 'interactive');
+    const listed = (await store.getActiveSessions('interactive')).filter(s => s.channel_id.startsWith('list:'));
+    assert.deepStrictEqual(listed.map(s => [s.session_id, s.description]), [[newer, null], [older, 'new name'], [idle, null]]);
+    assert.ok(listed[0]!.activated_at instanceof Date);
+    assert.strictEqual(listed[2]!.activated_at, null);
+    assert.ok((await store.getActiveSessions()).some(s => s.session_id === task));
   });
 
 });

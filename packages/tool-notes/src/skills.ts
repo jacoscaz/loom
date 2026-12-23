@@ -1,5 +1,5 @@
 
-import { type LocalToolServer } from "@loom/lib-tools";
+import { type ToolServerV2 } from "@loom/lib-tools";
 
 const TAKING_NOTES_NAME = 'taking notes';
 
@@ -19,8 +19,12 @@ Skip ephemeral chatter. Prefer few, dense notes: search first, then update or ap
 A note can carry a reminder: an ISO 8601 datetime (e.g. "2026-12-31T09:00:00Z")
 for a one-off, or a cron pattern (e.g. "0 9 * * 1" for Mondays at 9am) for a
 recurring one. It notifies once, when it first falls due: as an event on the
-channel "node:<note_id>" carrying the note's content.`;
+channel "node:<note_id>" carrying the note's content.
 
-export const registerSkills = (server: LocalToolServer) => {
+Reminders fire in a background session that cannot see the current one. If a
+user should be told, write in the note which channel to notify them on (e.g.
+"notify: telegram:<chat_id>"), normally that of the current session.`;
+
+export const registerSkills = (server: ToolServerV2) => {
   server.addSkill(TAKING_NOTES_NAME, TAKING_NOTES_DESC);
 };

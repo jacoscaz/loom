@@ -4,12 +4,12 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
-import type { TextBlock } from "@loom/lib-proto";
-import { LocalToolServer } from "@loom/lib-tools";
+import type { AgentMessage, AsyncMessageContext, TextBlock } from "@loom/lib-proto";
+import { ToolServerV2 } from "@loom/lib-tools";
 import pinetto, { ProcessWriter } from "pinetto";
 import { TelegramClient } from "./client.js";
 import { type TelegramConfig } from "./config.js";
-import { processUpdateWithRetry, updateToEnvelope, type TelegramLogger } from "./notifier.js";
+import { chatChannel, describeChat, processUpdateWithRetry, updateToEnvelope, type TelegramLogger } from "./notifier.js";
 import { registerSkills } from "./skills.js";
 import { type TelegramUpdate } from "./types/message.js";
 
@@ -55,7 +55,7 @@ export interface TelegramToolServerOpts extends TelegramConfig {
  * is at-least-once: an update is confirmed only after `sendMessage()`
  * resolves (or after it is dead-lettered).
  */
-export class TelegramToolServer extends LocalToolServer {
+export class TelegramToolServer extends ToolServerV2 {
 
   readonly client: TelegramClient;
 
@@ -128,7 +128,12 @@ export class TelegramToolServer extends LocalToolServer {
   #handleUpdate = async (update: TelegramUpdate): Promise<void> => {
     const message = await updateToEnvelope(this.client, this.#log, update, this.#config.allowed_user_ids);
     if (message) {
-      await this.sendMessage(message);
+      await this.sendAsyncToolServerMessage(message, {
+        tool_server: 'telegram',
+        channel_id: chatChannel(update.message!.chat.id),
+        session_type: 'interactive',
+        description: describeChat(update.message!.chat),
+      });
     }
   };
 
@@ -145,37 +150,37 @@ export class TelegramToolServer extends LocalToolServer {
       },
     );
 
-    this.addTool<{ path: string, chat_id: number }>(
-      'send_voice',
-      'Send an existing audio file as a voice note to a Telegram chat. `path` is an absolute path to the audio file; WAV is converted to OGG/Opus automatically.',
-      async ({ path, chat_id }) => {
-        const duration = await probeDuration(path);
-        if (!Number.isFinite(duration) || duration <= 0) {
-          return [text('Error: could not determine audio duration (ffprobe failed). Duration is required by the Telegram API.')];
-        }
-        const send_path = path.endsWith('.wav') ? await wavToOgg(path) : path;
-        const message = await this.client.sendVoice(chat_id, send_path, duration);
-        return [text(`Sent voice note — message_id: ${message.message_id}, duration: ${Math.round(duration)}s`)];
-      },
-    );
+    // this.addTool<{ path: string, chat_id: number }>(
+    //   'send_voice',
+    //   'Send an existing audio file as a voice note to a Telegram chat. `path` is an absolute path to the audio file; WAV is converted to OGG/Opus automatically.',
+    //   async ({ path, chat_id }) => {
+    //     const duration = await probeDuration(path);
+    //     if (!Number.isFinite(duration) || duration <= 0) {
+    //       return [text('Error: could not determine audio duration (ffprobe failed). Duration is required by the Telegram API.')];
+    //     }
+    //     const send_path = path.endsWith('.wav') ? await wavToOgg(path) : path;
+    //     const message = await this.client.sendVoice(chat_id, send_path, duration);
+    //     return [text(`Sent voice note — message_id: ${message.message_id}, duration: ${Math.round(duration)}s`)];
+    //   },
+    // );
 
-    this.addTool<{ path: string, chat_id: number, caption?: string }>(
-      'send_photo',
-      'Send a photo to a Telegram chat (JPEG/PNG/WebP/GIF — rendered inline in the conversation).',
-      async ({ path, chat_id, caption }) => {
-        const message = await this.client.sendPhoto(chat_id, path, caption);
-        return [text(`Sent photo — message_id: ${message.message_id}`)];
-      },
-    );
+    // this.addTool<{ path: string, chat_id: number, caption?: string }>(
+    //   'send_photo',
+    //   'Send a photo to a Telegram chat (JPEG/PNG/WebP/GIF — rendered inline in the conversation).',
+    //   async ({ path, chat_id, caption }) => {
+    //     const message = await this.client.sendPhoto(chat_id, path, caption);
+    //     return [text(`Sent photo — message_id: ${message.message_id}`)];
+    //   },
+    // );
 
-    this.addTool<{ path: string, chat_id: number, caption?: string }>(
-      'send_document',
-      'Send any file to a Telegram chat as a document (no inline rendering — for PDFs, archives, screenshots as files, arbitrary attachments).',
-      async ({ path, chat_id, caption }) => {
-        const message = await this.client.sendDocument(chat_id, path, caption);
-        return [text(`Sent document — message_id: ${message.message_id}`)];
-      },
-    );
+    // this.addTool<{ path: string, chat_id: number, caption?: string }>(
+    //   'send_document',
+    //   'Send any file to a Telegram chat as a document (no inline rendering — for PDFs, archives, screenshots as files, arbitrary attachments).',
+    //   async ({ path, chat_id, caption }) => {
+    //     const message = await this.client.sendDocument(chat_id, path, caption);
+    //     return [text(`Sent document — message_id: ${message.message_id}`)];
+    //   },
+    // );
 
     this.addTool<{}>(
       'me',
@@ -199,6 +204,28 @@ export class TelegramToolServer extends LocalToolServer {
       },
     );
 
+  }
+
+  override async receiveAsyncAgentMessage(message: AgentMessage, context: AsyncMessageContext): Promise<void> {
+    if (!('channel_id' in context) || !context.channel_id.startsWith('telegram:')) {
+      console.log('unknown channel', context);
+      return;
+    }
+    const t_text = message.blocks
+      .filter(b => b.type === 'data' && b.mime === 'text/plain')
+      .map(b => b.data)
+      .join('\n');
+    // E.g. messages that only make tool calls: Telegram rejects empty texts.
+    if (!t_text.trim()) {
+      return;
+    }
+    const t_chat_id = parseInt(context.channel_id.slice('telegram:'.length));
+    if (Number.isNaN(t_chat_id)) {
+      console.log('invalid chat_id', context);
+      return;
+    }
+    const t_message = await this.client.sendMessage(t_chat_id, t_text);
+    console.log(`Sent — message_id: ${t_message.message_id}`);
   }
 
 }

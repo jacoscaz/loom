@@ -1,12 +1,12 @@
 
 import { type AbstractEmbeddingModel } from "@loom/lib-models";
-import { LocalToolServer } from "@loom/lib-tools";
+import { ToolServerV2 } from "@loom/lib-tools";
 import { errToString } from "@loom/lib-utils";
 import { type Logger } from "pinetto";
 import { alignEmbeddingDimensions } from "./database/alignment.js";
 import { type DB, getDB, type NotesPostgresOpts } from "./database/client.js";
 import { Embedder } from "./embedder.js";
-import { formatReminderEvent, Reminder } from "./reminders.js";
+import { formatReminderEvent, Reminder, reminderChannel } from "./reminders.js";
 import { registerAppend } from "./tools/append.js";
 import { registerCreate } from "./tools/create.js";
 import { registerDelete } from "./tools/delete.js";
@@ -23,7 +23,7 @@ export interface NotesToolServerOpts {
   embed_interval_ms?: number;
 }
 
-export class NotesToolServer extends LocalToolServer {
+export class NotesToolServer extends ToolServerV2 {
 
   #opts: NotesToolServerOpts;
   #db?: Awaited<ReturnType<typeof getDB>>;
@@ -58,7 +58,11 @@ export class NotesToolServer extends LocalToolServer {
     this.#reminder = new Reminder({
       db,
       logger,
-      notify: note => this.sendMessage(formatReminderEvent(note)),
+      notify: note => this.sendAsyncToolServerMessage(formatReminderEvent(note), {
+        tool_server: this.name,
+        channel_id: reminderChannel(note.id),
+        session_type: 'background',
+      }),
     });
     this.#reminder.reload();
   }
