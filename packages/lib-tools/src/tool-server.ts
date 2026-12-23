@@ -1,8 +1,14 @@
 
 import { AgentMessage, DataBlock, ToolCallContext, AsyncToolServerMessage, ToolDeclBlock, ToolSkillBlock, UserMessage, AsyncMessageContext } from "@loom/lib-proto";
 import { is, ReceiveType, resolveReceiveType, toJsonSchema } from "@runtyped/type";
-import { ToolHandler } from "./types.js";
-import { ToolProviderV2 } from "./tool-provider-v2.js";
+import { ToolProvider } from "./tool-provider.js";
+
+/**
+ * Tool handlers receive validated params and the context of the message
+ * that triggered the call (the session the call is made on behalf of and,
+ * optionally, the channel it belongs to).
+ */
+export type ToolHandler<T> = (params: T, context: ToolCallContext) => DataBlock[] | Promise<DataBlock[]>;
 
 interface ToolEntry<P> {
   decl: ToolDeclBlock;
@@ -27,7 +33,7 @@ const wrapHandler = <P>(handler: ToolHandler<P>, params_type?: ReceiveType<P>): 
  * Allows both registration and invocation of tools.
  * Implements both the `ToolRegistry` and `ToolServer` interfaces.
  */
-export class ToolServerV2 implements ToolProviderV2 {
+export class ToolServer implements ToolProvider {
 
   #name: string;
   #tools: Map<string, ToolEntry<any>>;

@@ -1,6 +1,5 @@
 
 import { type DataBlock, type UserMessage, type AgentMessage, type SessionType } from "@loom/lib-proto";
-import { ToolServerV2, ToolProviderV2 } from "@loom/lib-tools";
 import { randomUUIDv7 } from "node:crypto";
 import { type SessionToolServerOpts } from "./server.js";
 

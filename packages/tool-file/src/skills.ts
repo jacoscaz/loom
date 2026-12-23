@@ -1,5 +1,5 @@
 
-import { type ToolServerV2 } from "@loom/lib-tools";
+import { type ToolServer } from "@loom/lib-tools";
 
 const WORKING_WITH_FILES_NAME = 'working with files';
 
@@ -15,6 +15,6 @@ When writing:
 - change existing files with file_edit, keeping the pattern just long enough to be unique
 - use file_write only for new files and complete rewrites`;
 
-export const registerSkills = (server: ToolServerV2) => {
+export const registerSkills = (server: ToolServer) => {
   server.addSkill(WORKING_WITH_FILES_NAME, WORKING_WITH_FILES_DESC);
 };

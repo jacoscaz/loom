@@ -1,5 +1,5 @@
 
-import { ToolServerV2 } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-tools";
 import { ToolEventMessage } from "@loom/lib-proto";
 import { execHelper } from "./exec-wrapper.js";
 
@@ -17,7 +17,7 @@ interface ExecAsyncParams {
   timeout?: number;
 }
 
-export const registerExecAsync = (server: ToolServerV2) => {
+export const registerExecAsync = (server: ToolServer) => {
   server.addTool<ExecAsyncParams>(EXEC_ASYNC_NAME, EXEC_ASYNC_DESC, async ({ command, timeout = 10 }, { session_id }) => {
     setImmediate(() => {
       execHelper(command, { timeout: timeout * 1000 }).then(([blocks, pid]) => {

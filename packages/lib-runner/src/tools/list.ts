@@ -1,5 +1,5 @@
 
-import { ToolServerV2 } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-tools";
 import { type SessionToolServerOpts } from "./server.js";
 
 const LIST_NAME = 'list';
@@ -9,7 +9,7 @@ Lists the channels that session_send can send to, most recently active first,
 with a description of who or what is on the other side.
 `;
 
-export const registerListTool = (server: ToolServerV2, { store }: SessionToolServerOpts) => {
+export const registerListTool = (server: ToolServer, { store }: SessionToolServerOpts) => {
   server.addTool<{}>(LIST_NAME, LIST_DESCRIPTION, async (_params, { session_id }) => {
     const sessions = await store.getActiveSessions('interactive');
     const lines = sessions

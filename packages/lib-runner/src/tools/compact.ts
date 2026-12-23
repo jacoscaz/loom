@@ -10,7 +10,7 @@ import {
 } from "@loom/lib-proto";
 
 import {
-  ToolServerV2,
+  ToolServer,
 } from "@loom/lib-tools";
 
 import { type SessionToolServerOpts } from "./server.js";
@@ -56,7 +56,7 @@ const countCurrentMessages = (history: Message[]): number => {
   return call - previous;
 };
 
-export const registerCompactTool = (server: ToolServerV2, server_opts: SessionToolServerOpts) => {
+export const registerCompactTool = (server: ToolServer, server_opts: SessionToolServerOpts) => {
   // const compaction_model = server_opts.compaction_model ?? server_opts.completion_model;
   server.addTool<CompactParams>(COMPACT_NAME, COMPACT_DESCRIPTION, async ({ keep_recent = DEFAULT_KEEP_RECENT }, { session_id }) => {
     if (!Number.isInteger(keep_recent) || keep_recent < MIN_KEEP_RECENT) {

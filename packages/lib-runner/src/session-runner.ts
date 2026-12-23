@@ -30,7 +30,7 @@ import { buildSystemPrompt } from './prompts/builders.js';
 import { getPressureMessage } from './pressure.js';
 
 import { errToString } from '@loom/lib-utils';
-import { ToolProviderV2 } from '@loom/lib-tools';
+import { ToolProvider } from '@loom/lib-tools';
 
 export interface SessionRunnerOpts {
   session_id: string;
@@ -39,7 +39,7 @@ export interface SessionRunnerOpts {
   session_type: SessionType;
   session_description?: string;
   store: Store;
-  tools: ToolProviderV2;
+  tools: ToolProvider;
   logger: Logger;
   prompts: PromptProvider;
   max_steps: number;
@@ -71,7 +71,7 @@ export class SessionRunner {
   #session_description?: string;
   #dirty: boolean;
   #store: Store;
-  #tools: ToolProviderV2;
+  #tools: ToolProvider;
   #logger: Logger;
   #prompts: PromptProvider;
   #running: Promise<void> | null;

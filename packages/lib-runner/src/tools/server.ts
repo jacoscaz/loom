@@ -5,7 +5,7 @@ import { type Logger } from 'pinetto';
 import { type AgentRunner } from "../agent-runner.js";
 
 import { registerSkills } from "./skills.js";
-import { ToolServerV2 } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-tools";
 import { registerCompactTool } from "./compact.js";
 import { registerRunSessionSyncTool } from "./run-sync.js";
 import { registerRunSessionAsyncTool } from "./run-async.js";
@@ -20,8 +20,8 @@ export interface SessionToolServerOpts {
   compaction_model?: AbstractCompletionModel;
 }
 
-export const initSessionToolServer = (opts: SessionToolServerOpts): ToolServerV2 => {
-  const server = new ToolServerV2('session');
+export const initSessionToolServer = (opts: SessionToolServerOpts): ToolServer => {
+  const server = new ToolServer('session');
   registerRunSessionSyncTool(server, opts);
   registerRunSessionAsyncTool(server, opts);
   registerCompactTool(server, opts);

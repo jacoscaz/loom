@@ -1,5 +1,5 @@
 
-import { ToolServerV2 } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-tools";
 
 const DELEGATING_NAME = 'delegating to child sessions';
 
@@ -26,7 +26,7 @@ Use the channel you were given, e.g. in the note of a reminder. Only if there is
 
 When you receive such a message in an interactive session, it comes from yourself and not from the user: tell the user what they need to know in your own words.`;
 
-export const registerSkills = (server: ToolServerV2) => {
+export const registerSkills = (server: ToolServer) => {
   server.addSkill(DELEGATING_NAME, DELEGATING_DESC);
   server.addSkill(REACHING_OUT_NAME, REACHING_OUT_DESC);
 };

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import type { AgentMessage, AsyncMessageContext, TextBlock } from "@loom/lib-proto";
-import { ToolServerV2 } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-tools";
 import pinetto, { ProcessWriter } from "pinetto";
 import { TelegramClient } from "./client.js";
 import { type TelegramConfig } from "./config.js";
@@ -55,7 +55,7 @@ export interface TelegramToolServerOpts extends TelegramConfig {
  * is at-least-once: an update is confirmed only after `sendMessage()`
  * resolves (or after it is dead-lettered).
  */
-export class TelegramToolServer extends ToolServerV2 {
+export class TelegramToolServer extends ToolServer {
 
   readonly client: TelegramClient;
 

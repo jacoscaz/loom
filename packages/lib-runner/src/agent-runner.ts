@@ -12,13 +12,13 @@
 import { resolve } from 'node:path';
 import pinetto, { datetimeVoid, type Logger } from 'pinetto';
 import { type AbstractCompletionModel } from '@loom/lib-models';
-import { ToolServerV2 } from '@loom/lib-tools';
+import { ToolServer } from '@loom/lib-tools';
 import { acquirePidFile, type PidFileAcquisition, releasePidFile } from './pid-file.js';
 import { AgentMessage, DataBlock, ToolCallContext, SessionType, ToolDeclBlock, ToolSkillBlock, type AsyncMessageContext, type AsyncToolServerMessage, type Store } from "@loom/lib-proto";
 import { SessionRunnerOpts, SessionRunner } from './session-runner.js';
 import { initSessionToolServer } from './tools/server.js';
 import { type PromptProvider } from './prompts/provider.js';
-import { ToolProviderV2 } from '@loom/lib-tools';
+import { ToolProvider } from '@loom/lib-tools';
 import assert from 'node:assert';
 
 export interface AgentRunnerOpts {
@@ -38,7 +38,7 @@ export interface AgentRunnerOpts {
 
 
 
-export class AgentRunner implements ToolProviderV2 {
+export class AgentRunner implements ToolProvider {
 
   #name: string;
   #logger: Logger;
@@ -57,9 +57,9 @@ export class AgentRunner implements ToolProviderV2 {
 
   #init_pending: Promise<void>;
 
-  #tools: Map<string, { server: ToolServerV2, decl: ToolDeclBlock }> = new Map();
-  #tool_skills: Map<string, { server: ToolServerV2, skill: ToolSkillBlock }> = new Map();
-  #tool_servers: Map<string, { server: ToolServerV2 }> = new Map();
+  #tools: Map<string, { server: ToolServer, decl: ToolDeclBlock }> = new Map();
+  #tool_skills: Map<string, { server: ToolServer, skill: ToolSkillBlock }> = new Map();
+  #tool_servers: Map<string, { server: ToolServer }> = new Map();
 
 
   constructor(opts: AgentRunnerOpts) {
@@ -103,7 +103,7 @@ export class AgentRunner implements ToolProviderV2 {
   //   return this.onMessage(message, client);
   // };
 
-  #registerToolServer = async (server: ToolServerV2) => {
+  #registerToolServer = async (server: ToolServer) => {
     server.__setReceiver(this);
     this.#tool_servers.set(server.name, { server });
     for (const tool of server.listTools()) {
@@ -114,17 +114,17 @@ export class AgentRunner implements ToolProviderV2 {
     }
   };
 
-  #registerTool = (server: ToolServerV2, decl: ToolDeclBlock) => {
+  #registerTool = (server: ToolServer, decl: ToolDeclBlock) => {
     const name = `${server.name}_${decl.name}`;
     this.#tools.set(name, { server, decl });
   }
 
-  #registerToolSkill = (server: ToolServerV2, skill: ToolSkillBlock) => {
+  #registerToolSkill = (server: ToolServer, skill: ToolSkillBlock) => {
     const name = `${server.name}_${skill.name}`;
     this.#tool_skills.set(name, { server, skill });
   }
 
-  async addToolServer(server: ToolServerV2) {
+  async addToolServer(server: ToolServer) {
     await this.#registerToolServer(server);
   }
 

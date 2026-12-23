@@ -1,6 +1,6 @@
 
 import { type AbstractEmbeddingModel } from "@loom/lib-models";
-import { ToolServerV2 } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-tools";
 import { errToString } from "@loom/lib-utils";
 import { type Logger } from "pinetto";
 import { alignEmbeddingDimensions } from "./database/alignment.js";
@@ -23,7 +23,7 @@ export interface NotesToolServerOpts {
   embed_interval_ms?: number;
 }
 
-export class NotesToolServer extends ToolServerV2 {
+export class NotesToolServer extends ToolServer {
 
   #opts: NotesToolServerOpts;
   #db?: Awaited<ReturnType<typeof getDB>>;

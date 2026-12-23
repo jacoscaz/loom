@@ -1,5 +1,5 @@
 
-import { type ToolServerV2 } from "@loom/lib-tools";
+import { type ToolServer } from "@loom/lib-tools";
 
 const TAKING_NOTES_NAME = 'taking notes';
 
@@ -25,6 +25,6 @@ Reminders fire in a background session that cannot see the current one. If a
 user should be told, write in the note which channel to notify them on (e.g.
 "notify: telegram:<chat_id>"), normally that of the current session.`;
 
-export const registerSkills = (server: ToolServerV2) => {
+export const registerSkills = (server: ToolServer) => {
   server.addSkill(TAKING_NOTES_NAME, TAKING_NOTES_DESC);
 };

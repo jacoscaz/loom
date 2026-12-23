@@ -1,6 +1,6 @@
 
 import { type ToolEventMessage } from "@loom/lib-proto";
-import { ToolServerV2 } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-tools";
 import { type SessionToolServerOpts } from "./server.js";
 
 const SEND_NAME = 'send';
@@ -19,7 +19,7 @@ interface SendParams {
   text: string;
 }
 
-export const registerSendTool = (server: ToolServerV2, { store, runner }: SessionToolServerOpts) => {
+export const registerSendTool = (server: ToolServer, { store, runner }: SessionToolServerOpts) => {
   server.addTool<SendParams>(SEND_NAME, SEND_DESCRIPTION, async ({ channel_id, text }, { session_id }) => {
     // Only existing sessions: creating one for a mistyped channel would lose
     // the message. Sessions that predate tool_server have it set to ''.

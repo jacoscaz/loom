@@ -1,5 +1,5 @@
 
-import { type ToolServerV2 } from "@loom/lib-tools";
+import { type ToolServer } from "@loom/lib-tools";
 
 const RUNNING_COMMANDS_NAME = 'running commands';
 
@@ -34,7 +34,7 @@ Keeping session state:
 - keys are delivered as typed: send-text lands immediately while a command may still be running, so quote arguments and use a short sleep before the next send-keys when order matters; send Ctrl-C with tmux send-keys -t work C-c
 - one session per workload; never read a captured pane verbatim if it contains a TUI (tuples of escapes), grep it for a marker instead`;
 
-export const registerSkills = (server: ToolServerV2) => {
+export const registerSkills = (server: ToolServer) => {
   server.addSkill(RUNNING_COMMANDS_NAME, RUNNING_COMMANDS_DESC);
   server.addSkill(PERSISTENT_TERMINAL_NAME, PERSISTENT_TERMINAL_DESC);
 };
