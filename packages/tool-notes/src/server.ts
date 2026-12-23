@@ -77,6 +77,19 @@ export class NotesToolServer extends ToolServerV2 {
     await db?.destroy();
   }
 
+  /**
+   * Reminder sessions are background and non-interactive: nobody is around
+   * to read the agent's messages, so there is no sink to deliver them to.
+   * Message flow is one-way here (reminder event -> session), not a chat.
+   * However, the agent might think and talk to itself in the process of
+   * handling the reminder and thus we must override this method to prevent
+   * the default behavior (which would be to throw an exception due to a
+   * message being potentially ignored by mistake).
+   */
+  override async receiveAsyncAgentMessage(): Promise<void> {
+    // intentionally ignored
+  }
+
   /** @internal */
   get db(): DB {
     if (!this.#db) throw new Error('notes server not started');

@@ -211,21 +211,29 @@ export class TelegramToolServer extends ToolServerV2 {
       console.log('unknown channel', context);
       return;
     }
-    const t_text = message.blocks
-      .filter(b => b.type === 'data' && b.mime === 'text/plain')
-      .map(b => b.data)
-      .join('\n');
-    // E.g. messages that only make tool calls: Telegram rejects empty texts.
-    if (!t_text.trim()) {
-      return;
-    }
     const t_chat_id = parseInt(context.channel_id.slice('telegram:'.length));
     if (Number.isNaN(t_chat_id)) {
       console.log('invalid chat_id', context);
       return;
     }
-    const t_message = await this.client.sendMessage(t_chat_id, t_text);
-    console.log(`Sent — message_id: ${t_message.message_id}`);
+    const t_messages: string[] = message.blocks.map((block) => {
+      switch (block.type) {
+        case 'data':
+          return block.data ?? '';
+        case 'thinking':
+          return `🧠 ${block.text}`;
+        case 'tool_call':
+          return `🛠️ ${block.tool}`;
+        default:
+          return '';
+      }
+    }) as string[];
+    for (let t_text of t_messages) {
+      if ((t_text = t_text.trim()).length > 0) {
+        const t_sent = await this.client.sendMessage(t_chat_id, t_text);
+        console.log(`Sent — message_id: ${t_sent.message_id}`);
+      }
+    }
   }
 
 }
