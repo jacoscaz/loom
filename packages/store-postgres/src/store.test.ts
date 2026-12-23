@@ -69,10 +69,10 @@ describe('PostgresStore', { skip: url ? false : 'LOOM_TEST_POSTGRES_URL not set'
   // });
 
   test('upsertSession replaces an active session with a different tool server or type', async () => {
-    const first = await store.upsertSession('telegram', 'takeover', 'interactive');
-    assert.strictEqual(await store.upsertSession('telegram', 'takeover', 'interactive'), first);
-    const second = await store.upsertSession('other', 'takeover', 'interactive');
-    const third = await store.upsertSession('other', 'takeover', 'background');
+    const { id: first } = await store.upsertSession('telegram', 'takeover', 'interactive');
+    assert.strictEqual((await store.upsertSession('telegram', 'takeover', 'interactive')).id, first);
+    const { id: second } = await store.upsertSession('other', 'takeover', 'interactive');
+    const { id: third } = await store.upsertSession('other', 'takeover', 'background');
     assert.strictEqual(new Set([first, second, third]).size, 3);
     assert.deepStrictEqual(await store.getActiveSessionForChannel('takeover'), {
       session_id: third, channel_id: 'takeover', tool_server: 'other', session_type: 'background',
@@ -81,8 +81,8 @@ describe('PostgresStore', { skip: url ? false : 'LOOM_TEST_POSTGRES_URL not set'
   });
 
   test('pending sessions only include the active session of each channel', async () => {
-    const first = await store.upsertSession('telegram', 'pending', 'interactive');
-    const second = await store.upsertSession('telegram', 'pending', 'background');
+    const { id: first } = await store.upsertSession('telegram', 'pending', 'interactive');
+    const { id: second } = await store.upsertSession('telegram', 'pending', 'background');
     for (const id of [first, second]) {
       await store.insertMessage(id, { role: 'user', blocks: [text('hi')] });
     }
@@ -92,10 +92,10 @@ describe('PostgresStore', { skip: url ? false : 'LOOM_TEST_POSTGRES_URL not set'
   });
 
   test('getActiveSessions lists the active session of each channel, latest first', async () => {
-    const older = await store.upsertSession('telegram', 'list:1', 'interactive', undefined, 'old name');
-    const newer = await store.upsertSession('telegram', 'list:2', 'interactive');
-    const idle = await store.upsertSession('telegram', 'list:3', 'interactive');
-    const task = await store.upsertSession('notes', 'list:4', 'background');
+    const { id: older } = await store.upsertSession('telegram', 'list:1', 'interactive', undefined, 'old name');
+    const { id: newer } = await store.upsertSession('telegram', 'list:2', 'interactive');
+    const { id: idle } = await store.upsertSession('telegram', 'list:3', 'interactive');
+    const { id: task } = await store.upsertSession('notes', 'list:4', 'background');
     // Replaced, hence no longer active.
     await store.upsertSession('telegram', 'list:5', 'interactive');
     await store.upsertSession('telegram', 'list:5', 'background');

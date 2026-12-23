@@ -73,7 +73,7 @@ export class MemoryStore implements Store {
     this.#sessions.clear();
   }
 
-  async upsertSession(tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<string> {
+  async upsertSession(tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<{ id: string; description: string | null }> {
     // As in store-postgres, a provided session_id is only checked for
     // conflicts: new sessions always get an ID of their own.
     const known = session_id ? this.#sessions.get(session_id) : undefined;
@@ -83,7 +83,7 @@ export class MemoryStore implements Store {
     const active = this.#findActiveSession(channel_id);
     if (active && active.tool_server === tool_server && active.type === type) {
       active.description = description ?? active.description;
-      return active.id;
+      return { id: active.id, description: active.description };
     }
     // The new session takes over the channel.
     if (active) {
@@ -106,7 +106,7 @@ export class MemoryStore implements Store {
       },
       entries: [],
     });
-    return id;
+    return { id, description: description ?? null };
   }
 
   #findActiveSession(channel_id: string): Session | undefined {

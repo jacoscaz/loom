@@ -16,7 +16,7 @@ const storeOf = () => {
   const ids = new Map<string, string>();
   const idOf = (name: string) => ids.get(name) ?? name;
   const ensureSession = async (name: string) => {
-    ids.set(name, await store.upsertSession('test', `test:${name}`, 'interactive'));
+    ids.set(name, (await store.upsertSession('test', `test:${name}`, 'interactive')).id);
   };
   return {
     appendIncoming: async (session: string, blocks: Block[]) => {
@@ -96,7 +96,7 @@ describe('MemoryStore', () => {
 
   test('responses to tool calls can be replaced until they are processed', async () => {
     const store = new MemoryStore();
-    const s1 = await store.upsertSession('test', 'test:1', 'interactive');
+    const { id: s1 } = await store.upsertSession('test', 'test:1', 'interactive');
     const resp = (call_id: string, data: string): ToolRespBlock => ({ type: 'tool_resp', call_id, response: [text(data)] });
     await store.insertMessage(s1, { role: 'tool_resp', session_id: 's1', blocks: [resp('c1', 'tbd'), resp('c2', 'tbd')] });
     const before = await store.getSessionMessages(s1);
@@ -112,7 +112,7 @@ describe('MemoryStore', () => {
   test('getSessionType returns the type of existing sessions', async () => {
     const store = new MemoryStore();
     assert.strictEqual(await store.getSessionType('unknown'), undefined);
-    const id = await store.upsertSession('test', 'test:1', 'background');
+    const { id } = await store.upsertSession('test', 'test:1', 'background');
     assert.strictEqual(await store.getSessionType(id), 'background');
   });
 
@@ -180,8 +180,8 @@ describe('MemoryStore', () => {
 
   test('pending sessions can be filtered by type', async () => {
     const store = new MemoryStore();
-    const chat = await store.upsertSession('telegram', 'telegram:1', 'interactive');
-    const task = await store.upsertSession('shell', 'shell:1', 'background');
+    const { id: chat } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const { id: task } = await store.upsertSession('shell', 'shell:1', 'background');
     await store.upsertSession('telegram', 'telegram:2', 'interactive'); // no messages
     for (const id of [chat, task]) {
       await store.insertMessage(id, userSays('hi', id));
@@ -195,8 +195,8 @@ describe('MemoryStore', () => {
 
   test('pending sessions only include the active session of each channel', async () => {
     const store = new MemoryStore();
-    const first = await store.upsertSession('telegram', 'telegram:1', 'interactive');
-    const second = await store.upsertSession('telegram', 'telegram:1', 'background');
+    const { id: first } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const { id: second } = await store.upsertSession('telegram', 'telegram:1', 'background');
     await store.insertMessage(first, userSays('hi', first));
     await store.insertMessage(second, userSays('hi', second));
     assert.deepStrictEqual((await store.getSessionsWithUnprocessedMessages()).map(s => s.session_id), [second]);

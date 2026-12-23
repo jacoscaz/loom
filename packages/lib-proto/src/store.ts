@@ -85,9 +85,10 @@ export interface Store {
    * be created. Sessions that match the channel_id but have a different
    * tool_server or type will be ignored and the new session will be set as
    * the active session for that channel. The description, if given, replaces
-   * that of the session.
+   * that of the session. Returns the session and its description as of the
+   * upsert: the one just given, or the one stored earlier (null if none).
    */
-  upsertSession(tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<string>;
+  upsertSession(tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<{ id: string; description: string | null }>;
 
   /**
    * Returns a list of session information for sessions that have unprocessed

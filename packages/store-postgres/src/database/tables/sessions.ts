@@ -34,7 +34,7 @@ export type InsertableSession = Insertable<DBSession>;
 export type SelectableSession = Selectable<DBSession>;
 
 /** Creates the session, of the given type, if it does not exist yet. */
-export const upsertSession = async (db: DB, tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<string> => {
+export const upsertSession = async (db: DB, tool_server: string, channel_id: string, type: SessionType, session_id?: string, description?: string): Promise<{ id: string; description: string | null }> => {
   return await ensureTrx(db, async (trx) => {
     if (session_id) {
       const existing = await trx.selectFrom('sessions')
@@ -52,7 +52,7 @@ export const upsertSession = async (db: DB, tool_server: string, channel_id: str
       .where('tool_server', '=', tool_server)
       .where('type', '=', type)
       .where('channel_active', '=', true)
-      .select(['channel_id', 'tool_server', 'type', 'id'])
+      .select(['channel_id', 'tool_server', 'type', 'id', 'description'])
       .executeTakeFirst();
     if (existing) {
       if (description !== undefined) {
@@ -61,7 +61,7 @@ export const upsertSession = async (db: DB, tool_server: string, channel_id: str
           .set({ description })
           .execute();
       }
-      return existing.id;
+      return { id: existing.id, description: description ?? existing.description };
     }
     // The new session takes over the channel: at most one can be active.
     await trx.updateTable('sessions')
@@ -81,7 +81,7 @@ export const upsertSession = async (db: DB, tool_server: string, channel_id: str
         description: description ?? null,
       })
       .execute();
-    return session_id;
+    return { id: session_id, description: description ?? null };
   });
 };
 

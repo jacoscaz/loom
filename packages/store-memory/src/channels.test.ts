@@ -17,23 +17,23 @@ describe('MemoryStore channels', () => {
 
   test('upsertSession creates and activates a session for the channel', async () => {
     const store = new MemoryStore();
-    const id = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const { id } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
     assert.strictEqual((await store.getActiveSessionForChannel('telegram:1'))?.session_id, id);
     assert.strictEqual(await store.getActiveSessionForChannel('telegram:2'), undefined);
   });
 
   test('upsertSession returns the active session when everything matches', async () => {
     const store = new MemoryStore();
-    const id = await store.upsertSession('telegram', 'telegram:1', 'interactive');
-    assert.strictEqual(await store.upsertSession('telegram', 'telegram:1', 'interactive'), id);
-    assert.strictEqual(await store.upsertSession('telegram', 'telegram:1', 'interactive', id), id);
+    const { id } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    assert.strictEqual((await store.upsertSession('telegram', 'telegram:1', 'interactive')).id, id);
+    assert.strictEqual((await store.upsertSession('telegram', 'telegram:1', 'interactive', id)).id, id);
   });
 
   test('upsertSession replaces an active session with a different tool server or type', async () => {
     const store = new MemoryStore();
-    const first = await store.upsertSession('telegram', 'telegram:1', 'interactive');
-    const second = await store.upsertSession('other', 'telegram:1', 'interactive');
-    const third = await store.upsertSession('other', 'telegram:1', 'background');
+    const { id: first } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const { id: second } = await store.upsertSession('other', 'telegram:1', 'interactive');
+    const { id: third } = await store.upsertSession('other', 'telegram:1', 'background');
     assert.strictEqual(new Set([first, second, third]).size, 3);
     assert.deepStrictEqual(await store.getActiveSessionForChannel('telegram:1'), {
       session_id: third, channel_id: 'telegram:1', tool_server: 'other', session_type: 'background',
@@ -42,7 +42,7 @@ describe('MemoryStore channels', () => {
 
   test('upsertSession rejects an existing session that does not match', async () => {
     const store = new MemoryStore();
-    const id = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const { id } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
     await assert.rejects(store.upsertSession('telegram', 'telegram:2', 'interactive', id), /already exists/);
     await assert.rejects(store.upsertSession('other', 'telegram:1', 'interactive', id), /already exists/);
     await assert.rejects(store.upsertSession('telegram', 'telegram:1', 'background', id), /already exists/);
@@ -50,7 +50,7 @@ describe('MemoryStore channels', () => {
 
   test('setActiveSessionForChannel replaces the active session', async () => {
     const store = new MemoryStore();
-    const first = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const { id: first } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
     await store.upsertSession('telegram', 'telegram:1', 'background');
     await store.setActiveSessionForChannel('telegram:1', first);
     assert.strictEqual((await store.getActiveSessionForChannel('telegram:1'))?.session_id, first);
@@ -58,8 +58,8 @@ describe('MemoryStore channels', () => {
 
   test('setActiveSessionForChannel rejects sessions of other channels', async () => {
     const store = new MemoryStore();
-    const first = await store.upsertSession('telegram', 'telegram:1', 'interactive');
-    const second = await store.upsertSession('telegram', 'telegram:2', 'interactive');
+    const { id: first } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const { id: second } = await store.upsertSession('telegram', 'telegram:2', 'interactive');
     await assert.rejects(store.setActiveSessionForChannel('telegram:1', second), /no session found/);
     await assert.rejects(store.setActiveSessionForChannel('telegram:1', 'missing'), /no session found/);
     assert.strictEqual((await store.getActiveSessionForChannel('telegram:1'))?.session_id, first);
@@ -67,7 +67,7 @@ describe('MemoryStore channels', () => {
 
   test('getSessionChannel returns the channel a session is bound to', async () => {
     const store = new MemoryStore();
-    const id = await store.upsertSession('telegram', 'telegram:1', 'interactive');
+    const { id } = await store.upsertSession('telegram', 'telegram:1', 'interactive');
     assert.strictEqual(await store.getSessionChannel(id), 'telegram:1');
     assert.strictEqual(await store.getSessionChannel('missing'), undefined);
   });
@@ -81,10 +81,10 @@ describe('MemoryStore channels', () => {
 
   test('getActiveSessions lists the active session of each channel, latest first', async () => {
     const store = new MemoryStore();
-    const older = await store.upsertSession('telegram', 'list:1', 'interactive', undefined, 'old name');
-    const newer = await store.upsertSession('telegram', 'list:2', 'interactive');
-    const idle = await store.upsertSession('telegram', 'list:3', 'interactive');
-    const task = await store.upsertSession('notes', 'list:4', 'background');
+    const { id: older } = await store.upsertSession('telegram', 'list:1', 'interactive', undefined, 'old name');
+    const { id: newer } = await store.upsertSession('telegram', 'list:2', 'interactive');
+    const { id: idle } = await store.upsertSession('telegram', 'list:3', 'interactive');
+    const { id: task } = await store.upsertSession('notes', 'list:4', 'background');
     // Replaced, hence no longer active.
     await store.upsertSession('telegram', 'list:5', 'interactive');
     await store.upsertSession('telegram', 'list:5', 'background');

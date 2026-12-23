@@ -40,7 +40,7 @@ export class PostgresStore implements Store {
     return this.#db;
   }
 
-  async upsertSession(tool_server: string, channel_id: string, session_type: SessionType, session_id?: string, description?: string): Promise<string> {
+  async upsertSession(tool_server: string, channel_id: string, session_type: SessionType, session_id?: string, description?: string): Promise<{ id: string; description: string | null }> {
     return await upsertSession(this.#safeDb(), tool_server, channel_id, session_type, session_id, description);
   }
 

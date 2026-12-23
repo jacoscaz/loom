@@ -37,6 +37,7 @@ export interface SessionRunnerOpts {
   channel_id: string;
   name: string;
   session_type: SessionType;
+  session_description?: string;
   store: Store;
   tools: ToolProviderV2;
   logger: Logger;
@@ -67,6 +68,7 @@ export class SessionRunner {
   #tool_server: string;
   #name: string;
   #session_type: SessionType;
+  #session_description?: string;
   #dirty: boolean;
   #store: Store;
   #tools: ToolProviderV2;
@@ -84,6 +86,7 @@ export class SessionRunner {
     this.#name = opts.name;
     this.#tool_server = opts.tool_server;
     this.#session_type = opts.session_type;
+    this.#session_description = opts.session_description;
     this.#store = opts.store;
     this.#tools = opts.tools;
     this.#dirty = false;
@@ -114,6 +117,18 @@ export class SessionRunner {
 
   get session_type(): SessionType {
     return this.#session_type;
+  }
+
+  get session_description(): string | undefined {
+    return this.#session_description;
+  }
+
+  /**
+   * To be called when the store has a new description for the session: it
+   * is picked up by the system prompt of the next activation.
+   */
+  updateSessionDescription(description: string | undefined): void {
+    this.#session_description = description;
   }
 
 
@@ -278,6 +293,7 @@ export class SessionRunner {
       session_id: this.#session_id,
       channel_id: this.#channel_id,
       session_type: this.#session_type,
+      session_description: this.#session_description,
       tool_skills: this.#tools.listSkills(),
     });
 

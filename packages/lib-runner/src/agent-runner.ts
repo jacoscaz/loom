@@ -170,19 +170,24 @@ export class AgentRunner implements ToolProviderV2 {
   async #initSession(channel_id: string, tool_server: string, session_type: SessionType, opts: Pick<SessionRunnerOpts, 'onAgentMessage' | 'onIdle'> & { description?: string }): Promise<SessionRunner> {
     let runner: SessionRunner | undefined;
     await (this.#init_pending = this.#init_pending.catch(() => {}).then(async () => {
-      const session_id = await this.#store.upsertSession(tool_server, channel_id, session_type, undefined, opts.description);
+      // The stored description is the source of truth: on a matching
+      // session, `description` replaces it; the returned one is what the
+      // session now has, whether just set or stored earlier.
+      const { id: session_id, description: session_description } = await this.#store.upsertSession(tool_server, channel_id, session_type, undefined, opts.description);
       runner = this.#active_channels.get(channel_id)?.runner;
       if (runner) {
         assert(runner.session_type === session_type, 'session_type mismatch');
         assert(runner.channel_id === channel_id, 'channel_id mismatch');
         assert(runner.session_id === session_id, 'session_id mismatch');
         assert(runner.tool_server === tool_server, 'tool_server mismatch');
+        runner.updateSessionDescription(session_description ?? undefined);
       } else {
         runner = new SessionRunner({
           session_id,
           channel_id,
           tool_server,
           session_type,
+          session_description: session_description ?? undefined,
           name: this.#name,
           logger: this.#logger,
           store: this.#store,
@@ -233,7 +238,7 @@ export class AgentRunner implements ToolProviderV2 {
       });
     };
     // TODO clean up the runner after inactive for more than X time
-    return await this.#initSession(channel_id, tool_server, type, { onAgentMessage, onIdle, description });
+    return await this.#initSession(channel_id, tool_server, type, { description, onAgentMessage, onIdle });
   }
 
   get name(): string {
@@ -256,10 +261,10 @@ export class AgentRunner implements ToolProviderV2 {
     }
     // Start tools
     await Promise.all(Array.from(this.#tool_servers.values()).map(({ server }) => server.start()));
-    // const resumed = await this.resume();
-    // if (resumed.length > 0) {
-    //   this.#logger.info('resuming sessions with unprocessed messages: %s', resumed.join(', '));
-    // }
+    const resumed = await this.resume();
+    if (resumed.length > 0) {
+      this.#logger.info('resuming sessions with unprocessed messages: %s', resumed.join(', '));
+    }
     this.#logger.info('agent runner initialized');
   }
 
@@ -293,15 +298,22 @@ export class AgentRunner implements ToolProviderV2 {
    * Child sessions are left alone: whoever was waiting for their results is
    * gone, and the parent is told that its tool call was interrupted.
    */
-  // async resume(): Promise<string[]> {
-  //   const session_ids = await this.#store.getIDsOfSessionsWithUnprocessedMessages('interactive');
-  //   for (const session_id of session_ids) {
-  //     // Already in the store, hence no init().
-  //     const session = this.#sessions.get(session_id) ?? this.#sessions.create({ id: session_id, type: 'interactive' });
-  //     await session.resume();
-  //   }
-  //   return session_ids;
-  // }
+  async resume(): Promise<string[]> {
+    const pending = await this.#store.getSessionsWithUnprocessedMessages('interactive');
+    const resumed: string[] = [];
+    const active = await this.#store.getActiveSessions('interactive');
+    const known = new Map(active.map(session => [session.session_id, session]));
+    for (const { session_id, channel_id, tool_server, session_type } of pending) {
+      // The description lives in the store, hence surviving restarts: it is
+      // read back and handed to the runner, which reuses it for the system
+      // prompt of the resumed turn.
+      const description = known.get(session_id)?.description ?? undefined;
+      const runner = await this.initSession(channel_id, tool_server, session_type, description);
+      await runner.resume();
+      resumed.push(session_id);
+    }
+    return resumed;
+  }
 
   // /** The conversation history of a session. */
   // async history(session: string): Promise<Message[]> {

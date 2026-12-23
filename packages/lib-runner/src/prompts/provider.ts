@@ -8,6 +8,8 @@ export interface GetSystemPromptOpts {
   session_type: SessionType;
   /** ID of the session */
   session_id: string;
+  /** Description of the session */
+  session_description?: string;
   /** ID of the channel */
   channel_id?: string;
   /** List of tool skills */
