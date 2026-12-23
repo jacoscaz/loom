@@ -14,7 +14,12 @@ Write a note when:
 - something took real effort to figure out
 - the user asks you to remember something
 
-Skip ephemeral chatter. Prefer few, dense notes: search first, then update or append to an existing note rather than creating a duplicate.`;
+Skip ephemeral chatter. Prefer few, dense notes: search first, then update or append to an existing note rather than creating a duplicate.
+
+A note can carry a reminder: an ISO 8601 datetime (e.g. "2026-12-31T09:00:00Z")
+for a one-off, or a cron pattern (e.g. "0 9 * * 1" for Mondays at 9am) for a
+recurring one. It notifies once, when it first falls due: as an event on the
+channel "node:<note_id>" carrying the note's content.`;
 
 export const registerSkills = (server: LocalToolServer) => {
   server.addSkill(TAKING_NOTES_NAME, TAKING_NOTES_DESC);

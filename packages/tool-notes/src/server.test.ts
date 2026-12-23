@@ -5,10 +5,17 @@ import { AbstractEmbeddingModel, type EmbeddingResult } from '@loom/lib-models';
 import { type Logger } from 'pinetto';
 import { type NotesPostgresOpts, sql } from './database/client.js';
 import { NotesToolServer } from './server.js';
+import { type ServerPushMessage } from '@loom/lib-proto';
 
 const url = process.env['LOOM_TEST_POSTGRES_URL'];
 
 const logger = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as unknown as Logger;
+
+/** An ISO 8601 datetime `ms` from now, to the second: Croner's precision. */
+const isoIn = (ms: number): string => new Date(Date.now() + ms).toISOString().replace(/\.\d+Z$/, 'Z');
+
+/** A cron pattern matching every second. */
+const EVERY_SECOND = '* * * * * *';
 
 const waitUntil = async (fn: () => Promise<boolean>, timeout_ms = 5_000) => {
   const deadline = Date.now() + timeout_ms;
@@ -46,6 +53,8 @@ describe('NotesToolServer', { skip: url ? false : 'LOOM_TEST_POSTGRES_URL not se
   let postgres: NotesPostgresOpts;
   let model: FakeEmbeddingModel;
   let server: NotesToolServer;
+  /** Messages pushed by the server, e.g. reminder events. */
+  let pushed: ServerPushMessage[];
 
   const makeServer = (dimensions = 3) => {
     model = new FakeEmbeddingModel({ dimensions });
@@ -57,8 +66,13 @@ describe('NotesToolServer', { skip: url ? false : 'LOOM_TEST_POSTGRES_URL not se
     return block!.data as string;
   };
 
-  const create = async (title: string, content: string): Promise<number> => {
-    return Number((await call('create', { title, content })).match(/#(\d+)/)![1]);
+  const create = async (title: string, content: string, extra: { reminder?: string } = {}): Promise<number> => {
+    return Number((await call('create', { title, content, ...extra })).match(/#(\d+)/)![1]);
+  };
+
+  const readField = async <T = string>(id: number, field: string): Promise<T | null> => {
+    const { rows } = await sql<Record<string, any>>`SELECT ${sql.id(field)} FROM notes WHERE id = ${id}`.execute(server.db);
+    return rows[0]?.[field] ?? null;
   };
 
   const query = async (params: any): Promise<number[]> => {
@@ -76,12 +90,15 @@ describe('NotesToolServer', { skip: url ? false : 'LOOM_TEST_POSTGRES_URL not se
     const { hostname, port, pathname, username, password } = new URL(url!);
     postgres = { hostname, port: Number(port || 5432), database: pathname.slice(1), username, password, schema };
     server = makeServer();
+    pushed = [];
+    server.__onMessage = async message => { pushed.push(message); };
     await server.start();
   });
 
   beforeEach(async () => {
     model.down = false;
     model.gate = undefined;
+    pushed = [];
     await sql`TRUNCATE notes`.execute(server.db);
     model.embedded = [];
   });
@@ -179,6 +196,87 @@ describe('NotesToolServer', { skip: url ? false : 'LOOM_TEST_POSTGRES_URL not se
     assert.ok(model.embedded.includes('Pets\n\ncat'));
     const { rows } = await sql<{ embedding: string }>`SELECT embedding FROM notes`.execute(server.db);
     assert.strictEqual(rows[0]!.embedding, '[0.01,1.01,0.01]');
+  });
+
+  test('reminders: notify via a tool event on the note channel', async () => {
+    const reminder = isoIn(1500);
+    const id = await create('Ping', 'a body', { reminder });
+    await waitUntil(async () => pushed.length > 0, 5_000);
+    const [event] = pushed;
+    assert.strictEqual(event!.role, 'tool_event');
+    assert.strictEqual(event!.channel_id, `node:${id}`);
+    assert.deepStrictEqual(event!.blocks, [{
+      type: 'data',
+      mime: 'text/plain',
+      data: [`Reminder for note #${id} - Ping`, `reminder: ${reminder}`, '', 'a body'].join('\n'),
+    }]);
+    assert.ok(await readField(id, 'reminded_at'), 'reminded_at must be set once notified');
+  });
+
+  test('reminders: notify once, even for recurring patterns', async () => {
+    await create('Tick', 'body', { reminder: EVERY_SECOND });
+    await waitUntil(async () => pushed.length > 0, 5_000);
+    await new Promise(resolve => setTimeout(resolve, 1_500));
+    assert.strictEqual(pushed.length, 1);
+  });
+
+  test('reminders: change with the note and can be cleared', async () => {
+    const id = await create('Later', 'body', { reminder: isoIn(3_600_000) });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.strictEqual(pushed.length, 0);
+    await call('update', { id, reminder: isoIn(1_000) });
+    await waitUntil(async () => pushed.length > 0, 5_000);
+    assert.strictEqual(pushed[0]!.channel_id, `node:${id}`);
+    await call('update', { id, reminder: null });
+    assert.strictEqual(await readField(id, 'reminder'), null);
+    assert.strictEqual(await readField(id, 'reminded_at'), null);
+  });
+
+  test('reminders: the note is re-armed when its content changes', async () => {
+    const reminder = isoIn(1_000);
+    const id = await create('Again', 'body', { reminder });
+    await waitUntil(async () => pushed.length > 0, 5_000);
+    assert.ok(await readField(id, 'reminded_at'));
+    // A past one-off datetime is due at once: changing the note arms it again.
+    await call('update', { id, content: 'changed' });
+    assert.strictEqual(await readField(id, 'reminder'), reminder);
+    await waitUntil(async () => pushed.length > 1, 5_000);
+    assert.strictEqual(pushed[1]!.channel_id, `node:${id}`);
+  });
+
+  test('reminders: rejected unless an ISO 8601 datetime or a cron pattern', async () => {
+    assert.match(await call('create', { title: 'x', content: 'y', reminder: 'yesterday' }), /Invalid reminder/);
+    assert.match(await call('create', { title: 'x', content: 'y', reminder: 42 }), /Invalid params/);
+    const id = await create('x', 'y');
+    assert.match(await call('update', { id, reminder: 'nope' }), /Invalid reminder/);
+  });
+
+  test('reminders: cron patterns arm their next match only, not past ones', async () => {
+    // A reminder matching every second is armed at the next match after it is
+    // loaded: none of the matches that passed before that are replayed.
+    await call('create', { title: 'Old', content: 'body', reminder: EVERY_SECOND });
+    pushed = [];
+    await new Promise(resolve => setTimeout(resolve, 1_500));
+    assert.strictEqual(pushed.length, 1);
+    await new Promise(resolve => setTimeout(resolve, 1_500));
+    assert.strictEqual(pushed.length, 1);
+  });
+
+  test('reminders: not replayed on boot when their match passed while down', async () => {
+    const now = new Date();
+    // Matches every hour, on the half hour: no match is due in the next second.
+    const hourly = '0 30 * * * *';
+    const id = await create('Hourly', 'body', { reminder: hourly });
+    await sql`UPDATE notes SET reminded_at = NULL`.execute(server.db);
+    // Pretend the note was created an hour ago and the process was down
+    // across a match: boot must not replay it.
+    await sql`UPDATE notes SET created_at = ${new Date(now.getTime() - 3_600_000)} WHERE id = ${id}`.execute(server.db);
+    await server.stop();
+    server = makeServer();
+    server.__onMessage = async message => { pushed.push(message); };
+    await server.start();
+    await new Promise(resolve => setTimeout(resolve, 1_500));
+    assert.deepStrictEqual(pushed, []);
   });
 
   test('keeps embeddings across restarts, recomputes them if dimensions change', async () => {

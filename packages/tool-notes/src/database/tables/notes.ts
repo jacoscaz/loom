@@ -15,6 +15,10 @@ export interface DBNote {
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
   deleted_at: Date | null;
+  /** Croner pattern: ISO 8601 datetime (once) or cron expression (recurring). NULL: no reminder. */
+  reminder: string | null;
+  /** When the reminder was first notified. Notifications do not repeat. */
+  reminded_at: Date | null;
 }
 
 export interface Note {
@@ -23,9 +27,11 @@ export interface Note {
   content: string;
   created_at: Date;
   updated_at: Date;
+  reminder: string | null;
+  reminded_at: Date | null;
 }
 
-const NOTE_COLUMNS = ['id', 'title', 'content', 'created_at', 'updated_at'] as const;
+const NOTE_COLUMNS = ['id', 'title', 'content', 'created_at', 'updated_at', 'reminder', 'reminded_at'] as const;
 
 /** Minimum number of candidates each search leg contributes to the fusion. */
 const MIN_CANDIDATES = 50;
@@ -127,22 +133,50 @@ export const searchNotes = async (db: DB, opts: SearchNotesOpts): Promise<Note[]
   return fused.slice(offset);
 };
 
+export const selectNotesWithReminder = async (db: DB): Promise<(Note & { reminder: string; })[]> => {
+  const notes = await db.selectFrom('notes')
+    .where('reminder', 'is not', null)
+    .where('deleted_at', 'is', null)
+    .selectAll()
+    .execute();
+  return notes as (Note & { reminder: string; })[];
+};
+
 // ============================================================================
 //                                  Mutations
 // ============================================================================
 
-export const insertNote = async (db: DB, title: string, content: string): Promise<number> => {
+export interface NoteChanges {
+  title?: string;
+  content?: string;
+  reminder?: string | null;
+  reminded_at?: Date | null;
+}
+
+export const insertNote = async (db: DB, title: string, content: string, reminder: string | null = null): Promise<number> => {
   const { id } = await db.insertInto('notes')
-    .values({ title, content })
+    .values({ title, content, reminder })
     .returning('id')
     .executeTakeFirstOrThrow();
   return id;
 };
 
-/** All mutations of existing notes return false if there is no such note. */
-export const updateNote = async (db: DB, id: number, changes: { title?: string, content?: string }): Promise<boolean> => {
+/**
+ * Changing the title or the content re-embeds the note and resets the
+ * reminder: a notification belongs to one state of the note. Changing only
+ * the reminder leaves the embedding alone.
+ */
+export const updateNote = async (db: DB, id: number, changes: NoteChanges): Promise<boolean> => {
+  const { title, content, reminder, reminded_at } = changes;
   const row = await db.updateTable('notes')
-    .set({ ...changes, embedding: null, updated_at: sql`now()` })
+    .set({
+      title,
+      content,
+      reminder,
+      embedding: title === undefined && content === undefined ? undefined : null,
+      reminded_at,
+      updated_at: sql`now()`,
+    })
     .where('id', '=', id)
     .where('deleted_at', 'is', null)
     .returning('id')
@@ -155,6 +189,7 @@ export const appendToNote = async (db: DB, id: number, content: string): Promise
     .set({
       content: sql<string>`content || E'\\n\\n' || ${content}::text`,
       embedding: null,
+      reminded_at: null,
       updated_at: sql`now()`,
     })
     .where('id', '=', id)

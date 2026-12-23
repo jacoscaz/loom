@@ -313,19 +313,26 @@ describe('AgentRunner session tools', () => {
     return (block.response[0] as TextBlock).data!;
   };
 
+  /** The summary must be labelled, so as not to pass for the user's words. */
+  const assertSummary = (message: Message) => {
+    assert.strictEqual(message.blocks.length, 2);
+    assert.match((message.blocks[0] as TextBlock).data!, /^\[Automated recap, not a message from the user\./);
+    assert.deepStrictEqual(message.blocks[1], text('SUMMARY'));
+  };
+
   test('session_compact replaces old messages with a summary and answers the call', async () => {
     const { model, before, after } = await compact(() => [text('SUMMARY')]);
-    assert.deepStrictEqual(after[0]!.blocks, [text('SUMMARY')]);
+    assertSummary(after[0]!);
     assert.deepStrictEqual(after.slice(1, 17), before.slice(4));
     assert.deepStrictEqual(roles(after.slice(17)), ['user', 'agent', 'tool_resp', 'agent']);
-    assert.strictEqual(toolResponse(after), 'compaction complete');
+    assert.match(toolResponse(after), /^compaction complete: .*Do not write another summary\..*continue it now/);
     const [query] = model.queries.filter(q => q.session_id !== 's1');
     assert.deepStrictEqual(query!.tools, [], 'the compaction session must have no tools');
   });
 
   test('session_compact preserves the newest keep_recent messages', async () => {
     const { before, after } = await compact(() => [text('SUMMARY')], { keep_recent: 3 });
-    assert.deepStrictEqual(after[0]!.blocks, [text('SUMMARY')]);
+    assertSummary(after[0]!);
     assert.deepStrictEqual(after.slice(1, 4), before.slice(-3));
     assert.deepStrictEqual(roles(after.slice(4)), ['user', 'agent', 'tool_resp', 'agent']);
   });

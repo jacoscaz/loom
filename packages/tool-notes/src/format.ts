@@ -12,6 +12,7 @@ const formatWithBody = (note: Note, body: string): string => [
   ``,
   `- created: ${note.created_at.toISOString()}`,
   `- updated: ${note.updated_at.toISOString()}`,
+  ...(note.reminder ? [`- reminder: ${note.reminder}${note.reminded_at ? ' (notified)' : ''}`] : []),
   ``,
   body,
 ].join('\n');

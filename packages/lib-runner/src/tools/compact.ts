@@ -29,6 +29,16 @@ a summary. Details that do not make it into the summary are lost.
   their results. Lower values free up more context.
 `;
 
+/**
+ * Precedes the summary in the history. The summary is stored as a user message:
+ * unlabelled, it reads as something the user wrote or as an example to follow.
+ */
+const SUMMARY_LABEL = `[Automated recap, not a message from the user. It replaces the older messages of this session, which have been compacted. The messages that follow are more recent: where they differ from the recap, they prevail.]`;
+
+const COMPACTED_RESPONSE = `compaction complete: older messages have been replaced with a summary, now at the start of this session. Do not write another summary. If you were in the middle of a task, continue it now from where you left off.`;
+
+const NOT_COMPACTED_RESPONSE = 'nothing to compact: no messages older than those to keep';
+
 interface CompactParams {
   keep_recent?: number;
 }
@@ -77,8 +87,12 @@ export const registerCompactTool = (server: LocalToolServer, server_opts: Sessio
       if (!results.some(block => isTextBlock(block) && block.data?.trim())) {
         throw new Error('compaction produced no summary');
       }
-      return { role: 'user', blocks: results, session_id };
+      return {
+        role: 'user',
+        blocks: [{ type: 'data', mime: 'text/plain', data: SUMMARY_LABEL }, ...results],
+        session_id,
+      };
     });
-    return [{ type: 'data', mime: 'text/plain', data: compacted ? 'compaction complete' : 'nothing to compact: no messages older than those to keep' }];
+    return [{ type: 'data', mime: 'text/plain', data: compacted ? COMPACTED_RESPONSE : NOT_COMPACTED_RESPONSE }];
   });
 };

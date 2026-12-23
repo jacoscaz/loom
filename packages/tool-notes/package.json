@@ -22,6 +22,7 @@
     "@loom/lib-tools": "0.0.1",
     "@loom/lib-utils": "0.0.1",
     "@runtyped/type": "^3.1.1",
+    "croner": "^11.2.0",
     "kysely": "^0.29.9",
     "pinetto": "^4.0.0"
   }

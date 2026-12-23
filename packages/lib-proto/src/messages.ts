@@ -91,7 +91,12 @@ export interface ToolSkillMessage extends BaseMessage {
 export interface ToolEventMessage extends BaseMessage {
   role: 'tool_event';
   blocks: DataBlock[];
-  session_id: string;
+  /**
+   * Events about a thing of their own (e.g. a note reminder) have no session
+   * yet: they address their channel only, and the runner resolves the
+   * session from it, or creates one.
+   */
+  session_id?: string;
   channel_id?: string;
 }
 

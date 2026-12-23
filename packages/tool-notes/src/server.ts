@@ -6,6 +6,7 @@ import { type Logger } from "pinetto";
 import { alignEmbeddingDimensions } from "./database/alignment.js";
 import { type DB, getDB, type NotesPostgresOpts } from "./database/client.js";
 import { Embedder } from "./embedder.js";
+import { formatReminderEvent, Reminder } from "./reminders.js";
 import { registerAppend } from "./tools/append.js";
 import { registerCreate } from "./tools/create.js";
 import { registerDelete } from "./tools/delete.js";
@@ -27,6 +28,7 @@ export class NotesToolServer extends LocalToolServer {
   #opts: NotesToolServerOpts;
   #db?: Awaited<ReturnType<typeof getDB>>;
   #embedder?: Embedder;
+  #reminder?: Reminder;
 
   constructor(opts: NotesToolServerOpts) {
     super('notes');
@@ -53,12 +55,20 @@ export class NotesToolServer extends LocalToolServer {
     this.#db = db;
     this.#embedder = new Embedder(db, embedding_model, logger, embed_interval_ms);
     this.#embedder.trigger();
+    this.#reminder = new Reminder({
+      db,
+      logger,
+      notify: note => this.sendMessage(formatReminderEvent(note)),
+    });
+    this.#reminder.reload();
   }
 
   override async stop(): Promise<void> {
     const db = this.#db;
     this.#embedder?.stop();
     this.#embedder = undefined;
+    this.#reminder?.stop();
+    this.#reminder = undefined;
     this.#db = undefined;
     await db?.destroy();
   }
@@ -77,6 +87,16 @@ export class NotesToolServer extends LocalToolServer {
    */
   scheduleEmbedding(): void {
     this.#embedder?.trigger();
+  }
+
+  /**
+   * To be called after creating or changing notes with a reminder: reloads
+   * the reminder schedules in the background.
+   *
+   * @internal
+   */
+  scheduleReminder(): void {
+    this.#reminder?.reload();
   }
 
   /**

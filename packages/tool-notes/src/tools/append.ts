@@ -18,6 +18,8 @@ export const registerAppend = (server: NotesToolServer) => {
       throw new Error(`Note #${id} not found`);
     }
     server.scheduleEmbedding();
+    // A reminder notifies once per state of the note: appending re-arms it.
+    server.scheduleReminder();
     return text(`Content appended to note #${id}`);
   });
 };
