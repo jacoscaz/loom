@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { AgentRunner } from '@loom/lib-runner';
+import { PostgresOpts } from '@loom/lib-postgres';
 import { completionModel, embeddingModel } from '@loom/lib-models';
 import { TelegramToolServer } from '@loom/tool-telegram';
 import { ShellToolServer } from '@loom/tool-shell';
@@ -15,12 +16,21 @@ import { PostgresStore } from '@loom/store-postgres';
 import { NotesToolServer } from '@loom/tool-notes';
 
 // ============================================================================
-//                               Env and logger
+//                        Env, logger, shared DB config
 // ============================================================================
 
 const env = getEnv();
 
 const logger = pinetto({ level: env.LOG_LEVEL });
+
+const postgres_opts: Omit<PostgresOpts, 'database'> = {
+  hostname: env.POSTGRES_HOSTNAME,
+  port: env.POSTGRES_PORT,
+  username: env.POSTGRES_USERNAME,
+  password: env.POSTGRES_PASSWORD,
+  schema: env.POSTGRES_SCHEMA,
+  logger,
+};
 
 // ============================================================================
 //                                  Models
@@ -48,13 +58,8 @@ const embedding_model = embeddingModel('openai', {
 // ============================================================================
 
 const store = new PostgresStore({
-  hostname: env.POSTGRES_HOSTNAME,
-  port: env.POSTGRES_PORT,
+  ...postgres_opts,
   database: env.POSTGRES_STORE_DATABASE,
-  username: env.POSTGRES_USERNAME,
-  password: env.POSTGRES_PASSWORD,
-  schema: env.POSTGRES_SCHEMA,
-  logger,
 }, logger);
 
 await store.open();
@@ -101,12 +106,8 @@ await runner.addToolServer(file);
 const notes = new NotesToolServer({
   embedding_model,
   postgres: {
-    hostname: env.POSTGRES_HOSTNAME,
-    port: env.POSTGRES_PORT,
+    ...postgres_opts,
     database: env.POSTGRES_NOTES_DATABASE,
-    username: env.POSTGRES_USERNAME,
-    password: env.POSTGRES_PASSWORD,
-    // schema: env.POSTGRES_SCHEMA,
   },
   logger,
 });
