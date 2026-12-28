@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+  },
+  "references": [
+    { "path": "../lib-models" },
+    { "path": "../lib-runner" },
+    { "path": "../store-postgres" },
+    { "path": "../tool-file" },
+    { "path": "../tool-notes" },
+    { "path": "../tool-shell" },
+    { "path": "../tool-time" },
+    { "path": "../tool-telegram" },
+  ]
+}

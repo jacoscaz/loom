@@ -1,0 +1,23 @@
+{
+  "name": "@loom/lib-models",
+  "main": "dist/index.js",
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "ts:clean": "rm -rf ./dist && rm -f ./tsconfig.tsbuildinfo",
+    "ts:build": "npm run ts:clean && tsc",
+    "ts:watch": "npm run ts:clean && tsc --watch",
+    "build": "npm run ts:build",
+    "test": "node --enable-source-maps --test 'dist/**/*.test.js'"
+  },
+  "devDependencies": {
+    "@runtyped/typescript": "^3.1.1",
+    "@types/node": "^26.6.11"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "@loom/lib-proto": "0.0.1",
+    "@loom/lib-utils": "0.0.1",
+    "openai": "^7.65.0"
+  }
+}

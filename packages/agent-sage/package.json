@@ -1,0 +1,27 @@
+{
+  "name": "@loom/agent-sage",
+  "version": "0.0.1",
+  "private": true,
+  "description": "",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit -p ."
+  },
+  "author": "Jacopo Scazzosi <jacopo@scazzosi.com>",
+  "license": "MIT",
+  "devDependencies": {
+    "@runtyped/typescript": "^3.1.1",
+    "@types/node": "^26.6.11"
+  },
+  "dependencies": {
+    "@loom/lib-models": "0.0.1",
+    "@loom/lib-runner": "0.0.1",
+    "@loom/store-postgres": "0.0.1",
+    "@loom/tool-file": "0.0.1",
+    "@loom/tool-notes": "0.0.1",
+    "@loom/tool-shell": "0.0.1",
+    "@loom/tool-time": "0.0.1",
+    "@loom/tool-telegram": "0.0.1",
+    "@runtyped/type": "^3.1.1"
+  }
+}

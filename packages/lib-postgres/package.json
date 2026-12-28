@@ -1,0 +1,25 @@
+{
+  "name": "@loom/lib-postgres",
+  "main": "dist/index.js",
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "ts:clear": "rm -rf ./dist",
+    "ts:build": "tsc",
+    "ts:watch": "tsc --watch",
+    "test": "node --enable-source-maps --test dist/*.test.js",
+    "build": "npm run ts:clear && npm run ts:build",
+    "watch": "npm run ts:clear && npm run ts:watch",
+    "start": "node dist/server.js"
+  },
+  "devDependencies": {
+    "@runtyped/typescript": "^3.1.1",
+    "@types/node": "^26.6.11"
+  },
+  "dependencies": {
+    "kysely": "^0.29.9",
+    "kysely-postgres-js": "^5.1.0",
+    "postgres": "^4.1.1",
+    "pinetto": "^4.0.0"
+  }
+}

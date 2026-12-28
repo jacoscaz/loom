@@ -1,0 +1,17 @@
+dist
+node_modules
+.env
+.env*
+!.env-example
+.keys_file
+packages/*/dist
+*.pid
+
+*.tsbuildinfo
+.DS_Store
+dumps
+config.json5
+docker-compose.override.yml
+.playwright-cli/
+media/
+config.toml
