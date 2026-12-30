@@ -1,6 +1,5 @@
 
-import { type ToolEventMessage } from "@loom/lib-proto";
-import { ToolServer } from "@loom/lib-tools";
+import { ToolServer, type ToolEventMessage } from "@loom/lib-proto";
 import { type SessionToolServerOpts } from "./server.js";
 
 const SEND_NAME = 'send';

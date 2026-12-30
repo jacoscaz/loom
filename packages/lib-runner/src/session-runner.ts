@@ -24,13 +24,13 @@ import {
   type ActivationOutput,
   type ActivationResult,
   type AgentMessage,
+  ToolProvider,
 } from "@loom/lib-proto";
 import { type PromptProvider } from './prompts/provider.js';
 import { buildSystemPrompt } from './prompts/builders.js';
 import { getPressureMessage } from './pressure.js';
 
 import { errToString } from '@loom/lib-utils';
-import { ToolProvider } from '@loom/lib-tools';
 
 export interface SessionRunnerOpts {
   session_id: string;

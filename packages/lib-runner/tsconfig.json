@@ -6,7 +6,6 @@
   },
   "references": [
     { "path": "../lib-proto" },
-    { "path": "../lib-tools" },
     { "path": "../lib-models" },
     { "path": "../store-memory" },
   ]

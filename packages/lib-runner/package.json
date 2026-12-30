@@ -22,7 +22,6 @@
   "dependencies": {
     "@loom/lib-models": "0.0.1",
     "@loom/lib-proto": "0.0.1",
-    "@loom/lib-tools": "0.0.1",
     "@runtyped/type": "^3.1.1",
     "toml": "^5.0.1"
   },

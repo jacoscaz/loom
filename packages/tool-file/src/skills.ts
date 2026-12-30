@@ -1,5 +1,5 @@
+import { ToolServer } from "@loom/lib-proto";
 
-import { type ToolServer } from "@loom/lib-tools";
 
 const WORKING_WITH_FILES_NAME = 'working with files';
 

@@ -1,5 +1,5 @@
 
-import { ToolServer } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-proto";
 
 const MESSAGING_NAME = 'telegram messaging';
 

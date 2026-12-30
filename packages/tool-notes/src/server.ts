@@ -1,6 +1,5 @@
 
 import { type AbstractEmbeddingModel } from "@loom/lib-models";
-import { ToolServer } from "@loom/lib-tools";
 import { errToString } from "@loom/lib-utils";
 import { type Logger } from "pinetto";
 import { alignEmbeddingDimensions } from "./database/alignment.js";
@@ -14,6 +13,7 @@ import { registerQuery } from "./tools/query.js";
 import { registerRead } from "./tools/read.js";
 import { registerUpdate } from "./tools/update.js";
 import { registerSkills } from "./skills.js";
+import { ToolServer } from "@loom/lib-proto";
 
 export interface NotesToolServerOpts {
   embedding_model: AbstractEmbeddingModel;

@@ -1,5 +1,5 @@
 
-import { ToolServer } from "@loom/lib-tools";
+import { ToolServer } from '@loom/lib-proto';
 import { writeFile } from 'fs/promises';
 
 const WRITE_NAME = 'write';

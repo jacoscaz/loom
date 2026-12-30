@@ -1,8 +1,8 @@
 
 import { isUtf8 } from "node:buffer";
-import { ToolServer } from "@loom/lib-tools";
 import { sanitizeForJsonb, sniffContentType } from "@loom/lib-utils";
 import { readFile } from "fs/promises";
+import { ToolServer } from "@loom/lib-proto";
 
 const READ_NAME = 'read';
 

@@ -1,6 +1,5 @@
 
-import { type UserMessage } from "@loom/lib-proto";
-import { ToolServer } from "@loom/lib-tools";
+import { ToolServer, type UserMessage } from "@loom/lib-proto";
 import { type SessionToolServerOpts } from "./server.js";
 import { runSession } from "./helpers.js";
 

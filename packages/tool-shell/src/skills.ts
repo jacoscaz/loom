@@ -1,5 +1,5 @@
 
-import { type ToolServer } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-proto";
 
 const RUNNING_COMMANDS_NAME = 'running commands';
 

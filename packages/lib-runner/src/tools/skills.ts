@@ -1,5 +1,5 @@
+import { ToolServer } from "@loom/lib-proto";
 
-import { ToolServer } from "@loom/lib-tools";
 
 const DELEGATING_NAME = 'delegating to child sessions';
 

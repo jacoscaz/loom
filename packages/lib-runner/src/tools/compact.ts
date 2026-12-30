@@ -7,11 +7,9 @@ import {
   projectMessages,
   SERIALIZE_COMPACTION_OPTS,
   serializeMessages,
+  ToolServer,
 } from "@loom/lib-proto";
 
-import {
-  ToolServer,
-} from "@loom/lib-tools";
 
 import { type SessionToolServerOpts } from "./server.js";
 import { runSession } from "./helpers.js";

@@ -1,6 +1,6 @@
 
+import { ToolServer } from '@loom/lib-proto';
 import { formatRFC7231, format } from 'date-fns';
-import { ToolServer } from "@loom/lib-tools";
 
 const GET_TIME_NAME = 'get';
 

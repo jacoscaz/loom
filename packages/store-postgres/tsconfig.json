@@ -7,7 +7,6 @@
   "references": [
     { "path": "../lib-postgres/tsconfig.json" },
     { "path": "../lib-proto/tsconfig.json" },
-    { "path": "../lib-tools/tsconfig.json" },
     { "path": "../lib-utils/tsconfig.json" }
   ]
 }

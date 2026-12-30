@@ -1,7 +1,25 @@
 
-import { AgentMessage, DataBlock, ToolCallContext, AsyncToolServerMessage, ToolDeclBlock, ToolSkillBlock, UserMessage, AsyncMessageContext } from "@loom/lib-proto";
-import { is, ReceiveType, resolveReceiveType, toJsonSchema } from "@runtyped/type";
-import { ToolProvider } from "./tool-provider.js";
+import {
+  is,
+  ReceiveType,
+  resolveReceiveType,
+  toJsonSchema,
+} from "@runtyped/type";
+
+import {
+  DataBlock,
+  ToolDeclBlock,
+  ToolSkillBlock,
+} from "../blocks/index.js";
+
+import {
+  AgentMessage,
+  ToolCallContext,
+  AsyncToolServerMessage,
+  AsyncMessageContext,
+} from "../messages.js";
+
+import { ToolProvider } from "./provider.js";
 
 /**
  * Tool handlers receive validated params and the context of the message
@@ -15,10 +33,18 @@ interface ToolEntry<P> {
   handler: ToolHandler<P>;
 }
 
+/**
+ * An object that a tool server can pass asynchronous messages to. Implemented
+ * by agent runners.
+ */
 export interface ToolServerPushMessageReceiver {
   receiveToolServerPushMessage(message: AsyncToolServerMessage, context: AsyncMessageContext): Promise<void>;
 }
 
+/**
+ * Wraps the given tool call handler with parameter validation and error
+ * handling.
+ */
 const wrapHandler = <P>(handler: ToolHandler<P>, params_type?: ReceiveType<P>): ToolHandler<P> => {
   params_type = resolveReceiveType(params_type);
   return async (params: any, context: ToolCallContext) => {
@@ -30,8 +56,15 @@ const wrapHandler = <P>(handler: ToolHandler<P>, params_type?: ReceiveType<P>): 
 };
 
 /**
- * Allows both registration and invocation of tools.
- * Implements both the `ToolRegistry` and `ToolServer` interfaces.
+ * Allows both registration and invocation of tools. This is the core interface
+ * for agent I/O with the outside world. It is:
+ *
+ * - Used and/or extended by `@loom/tool-*` packages to define tool behavior
+ * - Instantiated and passed to agent runners by `@loom/agent-*` packages to
+ *   provide tool invocation capabilities to agents
+ *
+ * Functionally, this interface extends `ToolProvider` by adding tool
+ * registration on top of listing and calling.
  */
 export class ToolServer implements ToolProvider {
 

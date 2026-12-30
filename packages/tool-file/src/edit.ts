@@ -1,7 +1,7 @@
 
-import { ToolServer } from "@loom/lib-tools";
 import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
+import { ToolServer } from '@loom/lib-proto';
 
 
 const EDIT_NAME = 'edit';

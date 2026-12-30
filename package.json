@@ -8,7 +8,6 @@
     "packages/lib-postgres",
     "packages/lib-proto",
     "packages/lib-runner",
-    "packages/lib-tools",
     "packages/lib-utils",
     "packages/store-memory",
     "packages/store-postgres",

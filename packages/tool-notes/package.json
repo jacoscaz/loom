@@ -19,7 +19,6 @@
     "@loom/lib-models": "0.0.1",
     "@loom/lib-postgres": "0.0.1",
     "@loom/lib-proto": "0.0.1",
-    "@loom/lib-tools": "0.0.1",
     "@loom/lib-utils": "0.0.1",
     "@runtyped/type": "^3.1.1",
     "croner": "^11.2.0",

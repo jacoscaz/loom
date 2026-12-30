@@ -1,6 +1,5 @@
 
-import { type UserMessage, type DataBlock } from "@loom/lib-proto";
-import { ToolServer } from "@loom/lib-tools";
+import { type UserMessage, type DataBlock, ToolServer } from "@loom/lib-proto";
 import { type SessionToolServerOpts } from "./server.js";
 import { runSession } from "./helpers.js";
 import { errToString } from "@loom/lib-utils";

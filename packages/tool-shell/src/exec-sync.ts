@@ -1,5 +1,5 @@
 
-import { ToolServer } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-proto";
 import { execHelper } from "./exec-wrapper.js";
 
 const EXEC_SYNC_NAME = 'exec_sync';

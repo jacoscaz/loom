@@ -1,5 +1,5 @@
+import { ToolServer } from "@loom/lib-proto";
 
-import { type ToolServer } from "@loom/lib-tools";
 
 const TAKING_NOTES_NAME = 'taking notes';
 

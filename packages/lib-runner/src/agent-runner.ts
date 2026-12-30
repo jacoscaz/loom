@@ -12,13 +12,11 @@
 import { resolve } from 'node:path';
 import pinetto, { datetimeVoid, type Logger } from 'pinetto';
 import { type AbstractCompletionModel } from '@loom/lib-models';
-import { ToolServer } from '@loom/lib-tools';
 import { acquirePidFile, type PidFileAcquisition, releasePidFile } from './pid-file.js';
-import { AgentMessage, DataBlock, ToolCallContext, SessionType, ToolDeclBlock, ToolSkillBlock, type AsyncMessageContext, type AsyncToolServerMessage, type Store } from "@loom/lib-proto";
+import { AgentMessage, DataBlock, ToolCallContext, SessionType, ToolDeclBlock, ToolSkillBlock, type AsyncMessageContext, type AsyncToolServerMessage, type Store, ToolServer, ToolProvider, ToolServerPushMessageReceiver } from "@loom/lib-proto";
 import { SessionRunnerOpts, SessionRunner } from './session-runner.js';
 import { initSessionToolServer } from './tools/server.js';
 import { type PromptProvider } from './prompts/provider.js';
-import { ToolProvider } from '@loom/lib-tools';
 import assert from 'node:assert';
 
 export interface AgentRunnerOpts {
@@ -38,7 +36,7 @@ export interface AgentRunnerOpts {
 
 
 
-export class AgentRunner implements ToolProvider {
+export class AgentRunner implements ToolProvider, ToolServerPushMessageReceiver {
 
   #name: string;
   #logger: Logger;

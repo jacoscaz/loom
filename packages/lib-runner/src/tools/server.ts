@@ -1,11 +1,10 @@
 
 import { type AbstractCompletionModel } from "@loom/lib-models";
-import { type Store } from "@loom/lib-proto";
+import { ToolServer, type Store } from "@loom/lib-proto";
 import { type Logger } from 'pinetto';
 import { type AgentRunner } from "../agent-runner.js";
 
 import { registerSkills } from "./skills.js";
-import { ToolServer } from "@loom/lib-tools";
 import { registerCompactTool } from "./compact.js";
 import { registerRunSessionSyncTool } from "./run-sync.js";
 import { registerRunSessionAsyncTool } from "./run-async.js";

@@ -1,5 +1,5 @@
 
-import { ToolServer } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-proto";
 import { registerGet } from "./get.js";
 
 export class TimeToolServer extends ToolServer {

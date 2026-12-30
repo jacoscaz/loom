@@ -1,6 +1,5 @@
 
-import { ToolServer } from "@loom/lib-tools";
-import { ToolEventMessage } from "@loom/lib-proto";
+import { ToolEventMessage, ToolServer } from "@loom/lib-proto";
 import { execHelper } from "./exec-wrapper.js";
 
 const EXEC_ASYNC_NAME = 'exec_async';

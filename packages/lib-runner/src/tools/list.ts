@@ -1,5 +1,5 @@
 
-import { ToolServer } from "@loom/lib-tools";
+import { ToolServer } from "@loom/lib-proto";
 import { type SessionToolServerOpts } from "./server.js";
 
 const LIST_NAME = 'list';

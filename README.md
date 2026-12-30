@@ -63,9 +63,8 @@ Building blocks shared by agents, tools and stores.
 | --- | --- |
 | [@loom/lib-models] | Clients for inference providers: completion (Anthropic, OpenAI-compatible, TensorX), embedding, transcription and speech synthesis models. |
 | [@loom/lib-postgres] | Shared PostgreSQL client and migration helpers, built on Kysely. |
-| [@loom/lib-proto] | Core types: messages, blocks and the `Store` interface, plus helpers to project, serialize and compact message histories. |
+| [@loom/lib-proto] | Core types: messages, blocks and the `Store` interface, plus helpers to project, serialize and compact message histories. Also, the `ToolProvider` interface and the `ToolServer` class, used to implement tool servers: tools, skills and the exchange of messages with sessions. |
 | [@loom/lib-runner] | The `AgentRunner` class, which ties together a model, a store and a set of tools and drives the agent's sessions. |
-| [@loom/lib-tools] | The `ToolServer` class, used to implement tool servers: tools, skills and the exchange of messages with sessions. |
 | [@loom/lib-utils] | General-purpose utilities: queues, async iterables, timers, rank fusion and more. |
 
 ### Tools
@@ -108,7 +107,6 @@ Agents built with the packages above.
 [@loom/lib-postgres]: ./packages/lib-postgres/README.md
 [@loom/lib-proto]: ./packages/lib-proto/README.md
 [@loom/lib-runner]: ./packages/lib-runner/README.md
-[@loom/lib-tools]: ./packages/lib-tools/README.md
 [@loom/lib-utils]: ./packages/lib-utils/README.md
 [@loom/tool-file]: ./packages/tool-file/README.md
 [@loom/tool-notes]: ./packages/tool-notes/README.md
