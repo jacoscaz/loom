@@ -1,13 +1,3 @@
-#!/usr/bin/env node
-/**
- * Example agent runner: an agent conversing over Telegram. Copy it to define another agent.
- *
- *   npm run build
- *   node --env-file-if-exists=.env agents/example.ts
- *
- * Secrets and deployment-specific values come from the environment (see
- * .env-example); everything else is plain code.
- */
 
 import { resolve } from 'node:path';
 import pinetto, { datetimeVoid, type Logger } from 'pinetto';
