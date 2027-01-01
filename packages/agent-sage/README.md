@@ -1,12 +1,11 @@
 # @loom/agent-sage
 
-[Sage], an autonomous agent built with Loom that, among other things, helps
-with Loom's own maintenance.
+An autonomous agent built with Loom that, among other things, helps with Loom's
+own maintenance.
 
 Sage converses over Telegram, runs on models served by [TensorX], persists its
 sessions in PostgreSQL and can use the file, notes, shell, Telegram and time
-tools. See [main.ts](src/main.ts) for how these are put together and
-[prompts.ts](src/prompts.ts) for its prompts.
+tools.
 
 ## Configuration
 
@@ -41,5 +40,4 @@ npm run build
 node --enable-source-maps --env-file=packages/agent-sage/.env packages/agent-sage/dist/main.js
 ```
 
-[Sage]: https://treesandrobots.com/sage
 [TensorX]: https://tensorx.ai

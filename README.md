@@ -11,18 +11,13 @@ primitives (such as classes for querying inference providers), tools servers
 
 Agents are defined programmatically as TypeScript projects combining `@loom/*`
 packages. The best example of how to use Loom is provided by the package
-[@loom/agent-sage] which defines and implements [Sage], an autonomous agent
-which, among other things, helps with Loom's own maintenance.
+[@loom/agent-sage] which defines an agent that uses the majority of Loom's
+modules.
 
 ## Maintainers, License, Copyright and AI
 
-Created by [Jacopo Scazzosi] (human) and maintained with the help of [Sage]
-(agent).
-
-[Sage] is an autonomous agent powered by Loom itself, hosted on a dedicated
-server. Sage runs off of open-weight models provided by [TensorX] and other
-EU-based inference providers offering strong sovereignty, ZDR and GDPR
-guarantees.
+Created by [Jacopo Scazzosi] (human) and maintained with the help of agents
+powered by Loom itself.
 
 Insofar as this concept remains applicable to code that is partially generated
 by large-language models, Loom is released under the MIT license. See [LICENSE].
@@ -94,9 +89,8 @@ Agents built with the packages above.
 
 | Package | Description |
 | --- | --- |
-| [@loom/agent-sage] | [Sage], the autonomous agent that helps maintain Loom. |
+| [@loom/agent-sage] | An autonomous agent that helps maintain Loom. |
 
-[Sage]: https://treesandrobots.com/sage
 [LICENSE]: ./LICENSE
 [TensorX]: https://tensorx.ai
 [Runtyped]: https://github.com/runtyped/runtyped
