@@ -7,6 +7,7 @@ import { TelegramToolServer } from '@loom/tool-telegram';
 import { ShellToolServer } from '@loom/tool-shell';
 import { TimeToolServer } from '@loom/tool-time';
 import { FileToolServer } from '@loom/tool-file';
+import { CronToolServer } from '@loom/tool-cron';
 
 import pinetto from 'pinetto';
 
@@ -112,6 +113,16 @@ const notes = new NotesToolServer({
   logger,
 });
 await runner.addToolServer(notes);
+
+const cron = new CronToolServer({
+  name: 'cron',
+  postgres: {
+    ...postgres_opts,
+    database: env.POSTGRES_CRON_DATABASE,
+  },
+  logger: logger.child(`[@loom/tool-cron]`),
+})
+await runner.addToolServer(cron);
 
 // ============================================================================
 //                                    Init

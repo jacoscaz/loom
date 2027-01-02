@@ -11,6 +11,7 @@
     "packages/lib-utils",
     "packages/store-memory",
     "packages/store-postgres",
+    "packages/tool-cron",
     "packages/tool-file",
     "packages/tool-notes",
     "packages/tool-shell",

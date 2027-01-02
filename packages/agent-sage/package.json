@@ -17,6 +17,7 @@
     "@loom/lib-models": "0.0.1",
     "@loom/lib-runner": "0.0.1",
     "@loom/store-postgres": "0.0.1",
+    "@loom/tool-cron": "0.0.1",
     "@loom/tool-file": "0.0.1",
     "@loom/tool-notes": "0.0.1",
     "@loom/tool-shell": "0.0.1",

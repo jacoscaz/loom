@@ -6,6 +6,8 @@ export interface Env {
   POSTGRES_PORT: number;
   POSTGRES_SCHEMA?: string;
   POSTGRES_HOSTNAME: string;
+  /** Cron job database, used by @loom/tool-cron. */
+  POSTGRES_CRON_DATABASE: string;
   /** Sessions database, used by @loom/store-postgres. */
   POSTGRES_STORE_DATABASE: string;
   /** Notes database, used by @loom/tool-notes. */
