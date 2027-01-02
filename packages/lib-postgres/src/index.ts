@@ -10,3 +10,11 @@ export {
   Transaction,
   PostgresOpts,
 } from './client.js';
+
+export {
+  Updateable,
+  Selectable,
+  Insertable,
+  Generated,
+  GeneratedAlways,
+} from 'kysely';

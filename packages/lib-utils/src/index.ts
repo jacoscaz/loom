@@ -47,3 +47,8 @@ export {
   sniffImageMime,
   sniffContentType,
 } from './files.js';
+
+export {
+  execPromisified,
+  ExecPromisifiedResult,
+} from './exec.js';

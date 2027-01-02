@@ -11,6 +11,7 @@ services:
       - "postgresdata:/var/lib/postgresql/data"
     environment:
       POSTGRES_DB: postgres
+      POSTGRES_CRON_DB: ${POSTGRES_CRON_DATABASE}
       POSTGRES_STORE_DB: ${POSTGRES_STORE_DATABASE}
       POSTGRES_NOTES_DB: ${POSTGRES_NOTES_DATABASE}
       POSTGRES_USER: ${POSTGRES_USERNAME}
